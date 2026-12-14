@@ -10,7 +10,11 @@ def _build_client():
         app_config.twitter_access_token,
         app_config.twitter_access_token_secret,
     )
-    api = tweepy.API(auth)
+    api = tweepy.API(
+        auth,
+        host=app_config.twitter_api_host,
+        upload_host=app_config.twitter_upload_host,
+    )
     return api
 
 

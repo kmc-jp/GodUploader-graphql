@@ -89,6 +89,30 @@ $ npm run relay-compiler
 $ npm run test
 ```
 
+### E2Eテスト
+
+`e2e` 以下に、[Playwright](https://playwright.dev/) でブラウザを操作して挙動を確認するE2Eテストがあります。
+テスト用のSQLiteデータベースと、外部サービス (Slack / Gyazo / Twitter) を模倣するGo製のモックサーバー (`e2e/mockserver`) を使うので、実際の外部サービスには接続しません。
+設計は [docs/e2e-test-design.md](docs/e2e-test-design.md) を参照してください。
+
+Go (1.24以降) と、上記の api・front の依存ライブラリのインストールが必要です。
+
+```
+$ cd e2e
+$ npm ci
+$ npx playwright install chromium
+$ npm test
+```
+
+`npm test` を実行すると、モックサーバー・APIサーバー・フロントエンドが自動的に起動します (ポート 18080, 18443, 15000, 15173 を使います)。
+
+モックサーバー単体のテストは以下のコマンドで実行できます。
+
+```
+$ cd e2e/mockserver
+$ go test ./...
+```
+
 ## デプロイする
 
 ### サーバーサイド

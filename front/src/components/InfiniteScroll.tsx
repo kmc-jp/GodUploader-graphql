@@ -40,7 +40,7 @@ export const InfiniteScroll: React.FC<Props> = ({
   return (
     <>
       {children}
-      {hasMore && loader}
+      {hasMore && <div data-testid="infinite-scroll-loader">{loader}</div>}
       <div ref={sentinelRef} />
     </>
   );

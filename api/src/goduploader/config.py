@@ -63,13 +63,18 @@ class AppConfig(ConfigFromEnvironmentVariable):
     db_url = ""
     db_echo = False
     gyazo_access_token = ""
+    gyazo_api_url = "https://api.gyazo.com"
+    gyazo_upload_url = "https://upload.gyazo.com"
     public_folder = os.path.join(os.path.dirname(__file__), "../../public")
     slack_token = ""
+    slack_api_base_url = "https://www.slack.com/api/"
 
     twitter_consumer_key = ""
     twitter_consumer_secret = ""
     twitter_access_token = ""
     twitter_access_token_secret = ""
+    twitter_api_host = "api.twitter.com"
+    twitter_upload_host = "upload.twitter.com"
 
     testing = False
 
