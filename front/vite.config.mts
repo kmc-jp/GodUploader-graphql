@@ -9,6 +9,9 @@ import relay from "vite-plugin-relay";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
+// E2Eテストなどで別ポートのAPIサーバーに向けられるようにする
+const apiProxyTarget = process.env.API_PROXY_TARGET || "http://localhost:5000";
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
@@ -30,7 +33,9 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      "/api": "http://localhost:5000",
+      "/api": apiProxyTarget,
+      // アップロードされた画像はAPIサーバーが配信する
+      "/public": apiProxyTarget,
     },
   },
   resolve: {
