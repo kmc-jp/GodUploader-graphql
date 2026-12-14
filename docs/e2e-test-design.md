@@ -49,7 +49,7 @@ GodUploader のフロントエンド (React + Relay) とAPIサーバー (Flask +
           │ http://localhost:15000
 ┌─────────▼──────────┐        ┌─────────────────────────────┐
 │ Flask API (api)     │──────▶│ Go製モックサーバー (e2e/mockserver)   │
-│  DB: e2e/.tmp/god.db │ HTTP  │  :18080 Slack / Gyazo / 管理API      │
+│  DB: e2e/.tmp/api/   │ HTTP  │  :18080 Slack / Gyazo / 管理API      │
 │  public: e2e/.tmp/   │ HTTPS │  :18443 Twitter (自己署名証明書)      │
 └────────────────────┘        └──────────────▲──────────────┘
                                               │ 管理API (/__admin/...)
@@ -77,14 +77,15 @@ e2e/
 │   └── *.spec.ts
 └── mockserver/             # Go製モックサーバー (独立したGoモジュール)
     ├── go.mod
-    ├── main.go
+    ├── main.go             # 起動オプション・HTTP/HTTPSサーバーの起動
+    ├── server.go           # ルーティング・管理API・記録と障害注入の共通処理
     ├── recorder.go         # リクエストの記録
     ├── stub.go             # 障害注入 (レスポンスの差し替え)
     ├── slack.go
     ├── gyazo.go
     ├── twitter.go
-    ├── tls.go              # 自己署名証明書の生成
-    └── *_test.go
+    ├── tls.go              # テスト用認証局とサーバー証明書の生成
+    └── server_test.go
 ```
 
 ## 4. 外部サービスの差し替え方針
@@ -140,8 +141,16 @@ PEMファイルに書き出す。APIサーバーは `REQUESTS_CA_BUNDLE` にそ�
 | Twitter | `POST /1.1/media/upload.json` (HTTPS) | `media_id` を採番して返す |
 | Twitter | `POST /1.1/statuses/update.json` (HTTPS) | 投稿されたツイートを返す |
 
-Slack は `Authorization: Bearer <token>` が無ければ `ok: false, error: not_authed` を返し、
-トークンの受け渡しも含めて確認できるようにする。
+認証情報の受け渡しも確認できるよう、以下の場合はエラーを返す。
+
+- Slack: `Authorization: Bearer <token>` が無ければ `ok: false, error: not_authed`
+- Gyazo: `access_token` パラメーターも `Authorization: Bearer <token>` ヘッダも無ければ 401
+  (python-gyazo はヘッダで送るため、両方を受け付ける)
+- Twitter: `Authorization: OAuth ...` ヘッダが無ければ 401
+
+TLS用の証明書は「テスト用認証局」と「それで署名したサーバー証明書」の2枚を起動時に生成し、
+認証局の証明書を `-tls-cert-out` に書き出す。Python 3.13 以降は証明書の検証が厳格
+(`VERIFY_X509_STRICT`) なので、自己署名のサーバー証明書1枚で済ませずに分けている。
 
 ### 5.4 管理API
 
@@ -175,10 +184,12 @@ multipart のファイルは `files` に `{"field": ..., "filename": ..., "size"
 
 ## 6. テスト用データベース
 
-- `e2e/scripts/start-api.sh` が起動のたびに `e2e/.tmp/` を作り直す
-  - `e2e/.tmp/god.db` に `api/schema.sql` を流し込み、`prepare_unknown_user.py` と
+- `e2e/scripts/start-api.sh` が起動のたびに `e2e/.tmp/api/` を作り直す
+  - `e2e/.tmp/api/god.db` に `api/schema.sql` を流し込み、`prepare_unknown_user.py` と
     `freeze_edit_for_tegaki_du.py` を実行する (本番の `init_db.sh` と同じ初期状態)
-  - `e2e/.tmp/public/{illusts,thumbnail,webp}` をアップロード先 (`PUBLIC_FOLDER`) にする
+  - `e2e/.tmp/api/public/{illusts,thumbnail,webp}` をアップロード先 (`PUBLIC_FOLDER`) にする
+  - モックサーバーが書き出す認証局の証明書 (`e2e/.tmp/mockserver-ca.pem`) は消さない
+- Playwright の `webServer` は `reuseExistingServer: false` とし、`npm test` のたびに必ず空のDBから始める
 - `sqlite3` コマンドに依存しないよう、スキーマの流し込みは Python の `sqlite3` モジュールで行う
 - `e2e/.tmp/` は `.gitignore` に追加する
 
@@ -202,8 +213,8 @@ DBはテストの実行全体で1つを共有し、テストごとの初期化�
 
 | 環境変数 | 値 |
 | --- | --- |
-| `DB_URL` | `sqlite:///<repo>/e2e/.tmp/god.db` |
-| `PUBLIC_FOLDER` | `<repo>/e2e/.tmp/public` |
+| `DB_URL` | `sqlite:///<repo>/e2e/.tmp/api/god.db` |
+| `PUBLIC_FOLDER` | `<repo>/e2e/.tmp/api/public` |
 | `BASE_URL` | `http://localhost:15173/` (Refererチェック・各種URLの基準) |
 | `SLACK_TOKEN` | `xoxb-e2e-dummy` |
 | `SLACK_API_BASE_URL` | `http://127.0.0.1:18080/slack/api/` |
@@ -212,6 +223,9 @@ DBはテストの実行全体で1つを共有し、テストごとの初期化�
 | `TWITTER_*` (認証情報4つ) | ダミー値 |
 | `TWITTER_API_HOST` / `TWITTER_UPLOAD_HOST` | `127.0.0.1:18443` |
 | `REQUESTS_CA_BUNDLE` | `<repo>/e2e/.tmp/mockserver-ca.pem` |
+
+また、APIサーバーがモックサーバー以外に通信しないよう `HTTP_PROXY` などのプロキシ設定は外して起動する
+(プロキシ経由になるとローカルのモックサーバーに到達できない環境もあるため)。
 
 ## 8. フロントエンドの起動設定
 
@@ -239,7 +253,11 @@ GraphQL の mutation は `Referer` が `BASE_URL` で始まることを要求す
 - 共通処理は `helpers/fixtures.ts` の `test.extend` にまとめる
   - `kmcid`: テストごとのユニークなユーザー (`extraHTTPHeaders` に反映)
   - `mockServer`: 管理APIのクライアント。テスト終了時に障害注入を解除する
-  - `uploadArtwork()`: アップロード画面を操作して作品を投稿するヘルパー
+  - `uploadArtwork()`: アップロード画面を操作して作品を投稿するヘルパー。
+    アップロードに失敗してエラーが表示された場合は、タイムアウトを待たずにその内容で失敗させる
+- 画面構造に起因する注意点
+  - タグ入力欄は `datalist` 付きの `input` なので `combobox` ロールになる。Slackのチャンネル選択は `select` 要素で探す
+  - コメント一覧は `ListGroup.Item` (div要素) なので `listitem` ロールを持たない。`.list-group-item` で探す
 
 ## 10. 実行方法
 
@@ -267,9 +285,15 @@ cd e2e && npm test
 
 ## 12. 実装ステップ
 
-1. APIサーバー: 外部サービスの接続先を設定可能にする (+ pytest)
-2. Go製モックサーバーの実装 (+ `go test`)
-3. フロント: Viteのプロキシ設定を環境変数で変更可能にする
-4. `e2e/` プロジェクトの作成 (Playwright設定・起動スクリプト・ヘルパー)
-5. テストシナリオの実装
-6. CIワークフロー・READMEの追記
+1. [x] APIサーバー: 外部サービスの接続先を設定可能にする (+ pytest)
+2. [x] Go製モックサーバーの実装 (+ `go test`)
+3. [x] フロント: Viteのプロキシ設定を環境変数で変更可能にする
+4. [x] `e2e/` プロジェクトの作成 (Playwright設定・起動スクリプト・ヘルパー)
+5. [x] テストシナリオの実装 (2章の 1〜9)
+6. [x] CIワークフロー・READMEの追記
+
+## 13. 今後の拡張候補
+
+- お絵描き機能 (`/tegaki`) のキャンバス操作とアップロード
+- タグの編集 (`updateTag`) やユーザー情報の更新 (`updateAccount`)
+- Firefox / WebKit での実行
