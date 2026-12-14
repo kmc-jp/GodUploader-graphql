@@ -55,17 +55,10 @@ updates:
       testing-library:
         patterns:
           - "@testing-library/*"
-      eslint:
+      oxc:
         patterns:
-          - "eslint"
-          - "@eslint/*"
-          - "eslint-plugin-*"
-          - "typescript-eslint"
-          - "globals"
-      prettier:
-        patterns:
-          - "prettier"
-          - "@trivago/prettier-plugin-sort-imports"
+          - "oxlint"
+          - "oxfmt"
 
   # E2E テスト (Node.js)
   - package-ecosystem: "npm"
