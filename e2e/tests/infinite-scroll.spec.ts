@@ -43,8 +43,8 @@ test.describe("一覧の無限スクロール", () => {
 
     await page.goto(`/users/${kmcid}`);
     const titles = page.getByRole("heading", { level: 3 });
-    // 無限スクロールの読み込み中表示 (画像読み込み中のスピナーと区別するため、テキストで絞り込む)
-    const loader = page.getByRole("status").filter({ hasText: "Uploading..." });
+    // 無限スクロールの読み込み中表示 (作品カードごとの画像読み込み中のスピナーとは別物)
+    const loader = page.getByTestId("infinite-scroll-loader");
 
     // 最初は新しい順に40件だけ表示され、スクロールするまで追加の読み込みは行われない
     await expect(titles).toHaveText(titlesDesc(prefix, total, total - 39));

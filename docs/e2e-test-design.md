@@ -276,7 +276,7 @@ GraphQL の mutation は `Referer` が `BASE_URL` で始まることを要求す
   - タグ入力欄は `datalist` 付きの `input` なので `combobox` ロールになる。Slackのチャンネル選択は `select` 要素で探す
   - コメント一覧は `ListGroup.Item` (div要素) なので `listitem` ロールを持たない。`.list-group-item` で探す
   - 作品カードごとに画像読み込み中のスピナー (`role="status"`) があるので、無限スクロールの読み込み中表示は
-    テキスト (`Uploading...`) で絞り込む
+    `InfiniteScroll` コンポーネントが付ける `data-testid="infinite-scroll-loader"` で探す
 
 ## 10. 実行方法
 
