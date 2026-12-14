@@ -34,7 +34,9 @@ class ArtworkSlackInfo:
 
 
 def _build_web_client():
-    return WebClient(token=app_config.slack_token)
+    return WebClient(
+        token=app_config.slack_token, base_url=app_config.slack_api_base_url
+    )
 
 def share_to_slack(
     artwork_info: ArtworkSlackInfo, share_option=ShareOption.NONE, channel_id=None

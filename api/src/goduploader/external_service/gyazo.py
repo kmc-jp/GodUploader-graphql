@@ -1,10 +1,17 @@
 from goduploader.config import app_config
 from gyazo import Api
 
-client = Api(access_token=app_config.gyazo_access_token)
+
+def _build_client():
+    return Api(
+        access_token=app_config.gyazo_access_token,
+        api_url=app_config.gyazo_api_url,
+        upload_url=app_config.gyazo_upload_url,
+    )
 
 
 def upload_image(account_name: str, user_page_url: str, filepath: str):
+    client = _build_client()
     with open(filepath, "rb") as f:
         image = client.upload_image(
             f,
