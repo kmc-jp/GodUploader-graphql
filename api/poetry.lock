@@ -688,27 +688,27 @@ files = [
 
 [[package]]
 name = "mocket"
-version = "3.14.0"
+version = "3.15.1"
 description = "Socket Mock Framework - for all kinds of socket animals, web-clients included - with gevent/asyncio/SSL support"
 optional = false
 python-versions = ">=3.8"
 groups = ["dev"]
 files = [
-    {file = "mocket-3.14.0-py3-none-any.whl", hash = "sha256:42b5bd29f5eb5d961b3a6e073a79067dd284e0a7ee0b484dfaf0e9b669b8f65c"},
-    {file = "mocket-3.14.0.tar.gz", hash = "sha256:ebc6e347995fd6c2b14a1338a77166edf7fc1ef99393615dcf9dc2c1f1c8f50f"},
+    {file = "mocket-3.15.1-py3-none-any.whl", hash = "sha256:79992c22b4189b1183573088ad733acfad0407c960349d1a39c70a9a9a86589a"},
+    {file = "mocket-3.15.1.tar.gz", hash = "sha256:695ff8d103d6313fc0b7d805d861bbcb9d891811eff40088621106f50a1dce2f"},
 ]
 
 [package.dependencies]
 decorator = ">=4.0.0"
 h11 = "*"
 puremagic = "*"
-typing-extensions = "*"
+typing-extensions = ">=4.6.0"
 urllib3 = ">=1.25.3"
 
 [package.extras]
 pook = ["pook (>=0.2.1)"]
 speedups = ["xxhash ; platform_python_implementation == \"CPython\"", "xxhash-cffi ; platform_python_implementation == \"PyPy\""]
-test = ["aiohttp", "asgiref", "build", "fastapi", "flake8 (>5)", "gevent", "httpx", "mypy", "pipfile", "pre-commit", "psutil", "pytest", "pytest-asyncio", "pytest-cov", "redis", "requests", "sure", "trio", "types-decorator", "types-requests", "wait-for-it", "xxhash"]
+test = ["aiohttp", "asgiref", "build", "fastapi", "flake8 (>5)", "gevent", "httpx", "mypy ; platform_python_implementation != \"PyPy\"", "pipfile", "pre-commit", "psutil", "pytest", "pytest-asyncio", "pytest-cov", "redis (<8)", "requests", "sure", "trio", "types-decorator", "types-requests", "wait-for-it", "xxhash"]
 
 [[package]]
 name = "mypy-extensions"
