@@ -51,7 +51,12 @@ func randomHex(n int) string {
 // handleGyazoUpload は Gyazo の画像アップロードAPI (https://gyazo.com/api/docs/image#upload) を模倣します。
 // アップロードされた画像は保存し、レスポンスの url から取得できるようにします。
 func (s *server) handleGyazoUpload(w http.ResponseWriter, r *http.Request, params map[string]any, files []uploadedFile) {
-	if token, _ := params["access_token"].(string); token == "" {
+	// Gyazo API はアクセストークンを access_token パラメーターと Authorization ヘッダのどちらでも受け付ける
+	token, _ := params["access_token"].(string)
+	if token == "" {
+		token = strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	}
+	if token == "" {
 		writeJSON(w, http.StatusUnauthorized, map[string]any{"message": "You are not authorized."})
 		return
 	}

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 )
@@ -33,6 +34,9 @@ func main() {
 			log.Fatalf("failed to generate certificates: %v", err)
 		}
 		if *tlsCertOut != "" {
+			if err := os.MkdirAll(filepath.Dir(*tlsCertOut), 0o755); err != nil {
+				log.Fatalf("failed to create directory for CA certificate: %v", err)
+			}
 			if err := os.WriteFile(*tlsCertOut, certs.CAPEM, 0o644); err != nil {
 				log.Fatalf("failed to write CA certificate: %v", err)
 			}

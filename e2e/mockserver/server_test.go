@@ -233,6 +233,17 @@ func TestGyazoUploadAndFetch(t *testing.T) {
 	}
 }
 
+func TestGyazoUploadWithBearerToken(t *testing.T) {
+	ts, _ := newTestServer(t)
+	body, contentType := multipartBody(t, nil, "imagedata", "me.png", tinyPNG)
+	req, _ := http.NewRequest(http.MethodPost, ts.URL+"/gyazo/upload/api/upload", body)
+	req.Header.Set("Content-Type", contentType)
+	req.Header.Set("Authorization", "Bearer token")
+	if status, resp := doRequest(t, req); status != http.StatusOK {
+		t.Errorf("status = %d, body = %v", status, resp)
+	}
+}
+
 func TestGyazoUploadRequiresToken(t *testing.T) {
 	ts, _ := newTestServer(t)
 	body, contentType := multipartBody(t, nil, "imagedata", "me.png", tinyPNG)
