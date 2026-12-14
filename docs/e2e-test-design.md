@@ -37,6 +37,10 @@ GodUploader のフロントエンド (React + Relay) とAPIサーバー (Flask +
     - アップロード完了時の遷移が履歴を置き換える (戻るとアップロード画面ではなく元のページに戻る)
     - 旧URL (`/illust/:folder_id`) から作品詳細ページへのリダイレクト
     - 存在しないページ・作品での表示
+11. 一覧の無限スクロール (`tests/infinite-scroll.spec.ts`)
+    - ユーザーページ: 最初は新しい順に40件、スクロールするたびに20件ずつ古い作品が追加され、
+      最後まで読み込むとそれ以上リクエストしない
+    - 最新の絵の一覧: スクロールで続きが読み込まれる。年齢制限で絞り込んだ場合は続きもその年齢制限の作品だけになる
 
 ### 対象外
 
@@ -81,7 +85,8 @@ e2e/
 ├── fixtures/               # アップロードに使う画像
 ├── helpers/
 │   ├── mockServer.ts       # モックサーバー管理APIのクライアント
-│   └── fixtures.ts         # Playwright の test.extend (ユーザー・モックのリセット等)
+│   ├── fixtures.ts         # Playwright の test.extend (ユーザー・モックのリセット等)
+│   └── seed.ts             # GraphQL API を直接呼んでテストデータを投入する
 ├── tests/
 │   └── *.spec.ts
 └── mockserver/             # Go製モックサーバー (独立したGoモジュール)
@@ -264,9 +269,14 @@ GraphQL の mutation は `Referer` が `BASE_URL` で始まることを要求す
   - `mockServer`: 管理APIのクライアント。テスト終了時に障害注入を解除する
   - `uploadArtwork()`: アップロード画面を操作して作品を投稿するヘルパー。
     アップロードに失敗してエラーが表示された場合は、タイムアウトを待たずにその内容で失敗させる
+- 大量のデータが必要なテスト (無限スクロールなど) は、画面操作ではなく `helpers/seed.ts` で
+  GraphQL API (`uploadArtwork`) を直接呼んで作品を投入する。画像は 16x16 の小さなPNG (`fixtures/small.png`) を使い、
+  サムネイル生成の負荷を抑える。作成日時の順序を保つため直列に投入する
 - 画面構造に起因する注意点
   - タグ入力欄は `datalist` 付きの `input` なので `combobox` ロールになる。Slackのチャンネル選択は `select` 要素で探す
   - コメント一覧は `ListGroup.Item` (div要素) なので `listitem` ロールを持たない。`.list-group-item` で探す
+  - 作品カードごとに画像読み込み中のスピナー (`role="status"`) があるので、無限スクロールの読み込み中表示は
+    テキスト (`Uploading...`) で絞り込む
 
 ## 10. 実行方法
 
@@ -298,7 +308,7 @@ cd e2e && npm test
 2. [x] Go製モックサーバーの実装 (+ `go test`)
 3. [x] フロント: Viteのプロキシ設定を環境変数で変更可能にする
 4. [x] `e2e/` プロジェクトの作成 (Playwright設定・起動スクリプト・ヘルパー)
-5. [x] テストシナリオの実装 (2章の 1〜10)
+5. [x] テストシナリオの実装 (2章の 1〜11)
 6. [x] CIワークフロー・READMEの追記
 
 ## 13. 今後の拡張候補
