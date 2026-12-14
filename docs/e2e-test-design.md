@@ -94,7 +94,7 @@ APIサーバーが利用しているSDKはいずれも接続先を変更でき�
 
 | サービス | SDK | 追加する設定 (環境変数) | デフォルト |
 | --- | --- | --- | --- |
-| Slack | `slack_sdk.WebClient(base_url=...)` | `SLACK_API_BASE_URL` | `https://slack.com/api/` |
+| Slack | `slack_sdk.WebClient(base_url=...)` | `SLACK_API_BASE_URL` | `https://www.slack.com/api/` |
 | Gyazo | `gyazo.Api(api_url=..., upload_url=...)` | `GYAZO_API_URL`, `GYAZO_UPLOAD_URL` | `https://api.gyazo.com`, `https://upload.gyazo.com` |
 | Twitter | `tweepy.API(host=..., upload_host=...)` | `TWITTER_API_HOST`, `TWITTER_UPLOAD_HOST` | `api.twitter.com`, `upload.twitter.com` |
 
