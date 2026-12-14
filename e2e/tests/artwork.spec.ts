@@ -1,0 +1,114 @@
+import { expect, test, uniqueSuffix } from "../helpers/fixtures";
+
+test.describe("作品詳細ページ", () => {
+  test("コメントを投稿できる", async ({ page, kmcid, uploadArtwork }) => {
+    await uploadArtwork({ title: `コメント ${uniqueSuffix()}` });
+
+    const comment = `すてきな絵ですね ${uniqueSuffix()}`;
+    await page.locator("input#text").fill(comment);
+    await page.getByRole("button", { name: "コメントする" }).click();
+
+    // コメントは ListGroup.Item (div要素) で表示される
+    const item = page.locator(".list-group-item").filter({ hasText: comment });
+    await expect(item).toBeVisible();
+    await expect(item).toContainText(kmcid);
+
+    // リロードしても残っている (DBに保存されている)
+    await page.reload();
+    await expect(item).toBeVisible();
+  });
+
+  test("いいねできる", async ({ page, kmcid, uploadArtwork }) => {
+    await uploadArtwork({ title: `いいね ${uniqueSuffix()}` });
+
+    const likeIcon = page.locator(
+      `a[href="/users/${kmcid}"]:has(.bi-heart-fill)`,
+    );
+    await expect(likeIcon).toHaveCount(0);
+
+    await page.locator("button:has(.bi-heart-fill)").click();
+    await expect(likeIcon).toHaveCount(1);
+
+    await page.reload();
+    await expect(likeIcon).toHaveCount(1);
+  });
+
+  test("作品情報を編集できる", async ({ page, uploadArtwork }) => {
+    const suffix = uniqueSuffix();
+    await uploadArtwork({
+      title: `編集前 ${suffix}`,
+      tags: [`編集前タグ${suffix}`],
+    });
+
+    await page.getByRole("button", { name: "情報の編集" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("神絵の情報編集")).toBeVisible();
+
+    await dialog.getByLabel("タイトル").fill(`編集後 ${suffix}`);
+    await dialog.getByLabel("キャプション").fill("編集後のキャプション");
+    await dialog
+      .getByRole("listitem")
+      .filter({ hasText: `#編集前タグ${suffix}` })
+      .getByRole("button")
+      .click();
+    const tagInput = dialog.getByLabel("タグ");
+    await tagInput.fill(`編集後タグ${suffix}`);
+    await tagInput.press("Enter");
+    await dialog.getByRole("button", { name: "保存する" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: `編集後 ${suffix}` }),
+    ).toBeVisible();
+    await expect(page.getByText("編集後のキャプション")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: `#編集後タグ${suffix}` }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: `#編集前タグ${suffix}` }),
+    ).toHaveCount(0);
+  });
+
+  test("作品を削除できる", async ({ page, uploadArtwork }) => {
+    await uploadArtwork({ title: `削除 ${uniqueSuffix()}` });
+    const artworkURL = page.url();
+
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "この神絵を削除する" }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+
+    await page.goto(artworkURL);
+    await expect(page.getByText("作品が見つかりません")).toBeVisible();
+  });
+
+  test("他人の作品は編集・削除できない", async ({
+    browser,
+    page,
+    uploadArtwork,
+  }, testInfo) => {
+    const title = `他人の作品 ${uniqueSuffix()}`;
+    await uploadArtwork({ title });
+    const artworkURL = page.url();
+
+    const otherContext = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      extraHTTPHeaders: { "X-Forwarded-User": `e2e-other-${uniqueSuffix()}` },
+    });
+    try {
+      const otherPage = await otherContext.newPage();
+      await otherPage.goto(artworkURL);
+      await expect(
+        otherPage.getByRole("heading", { name: title }),
+      ).toBeVisible();
+      await expect(
+        otherPage.getByRole("button", { name: "情報の編集" }),
+      ).toHaveCount(0);
+      await expect(
+        otherPage.getByRole("button", { name: "この神絵を削除する" }),
+      ).toHaveCount(0);
+    } finally {
+      await otherContext.close();
+    }
+  });
+});
