@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "sortImports": {
+    "groups": [
+      ["builtin", "external", "internal", "subpath", "unknown"],
+      ["parent", "sibling", "index"]
+    ],
+    "ignoreCase": false
+  },
+  "ignorePatterns": ["__generated__/", "public/mockServiceWorker.js"]
+}

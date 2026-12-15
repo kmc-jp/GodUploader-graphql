@@ -106,12 +106,10 @@ const ArtworkDetail: React.FC = () => {
   );
 
   const tags = useMemo((): string[] => {
-    if (
-      !(
-        artworkWithBidirectional &&
-        artworkWithBidirectional.__typename === "Artwork"
-      )
-    ) {
+    if (!(
+      artworkWithBidirectional &&
+      artworkWithBidirectional.__typename === "Artwork"
+    )) {
       return [];
     }
 
@@ -131,12 +129,10 @@ const ArtworkDetail: React.FC = () => {
       .filter((t) => t);
   }, [artworkWithBidirectional]);
 
-  if (
-    !(
-      artworkWithBidirectional &&
-      artworkWithBidirectional.__typename === "Artwork"
-    )
-  ) {
+  if (!(
+    artworkWithBidirectional &&
+    artworkWithBidirectional.__typename === "Artwork"
+  )) {
     return <div>作品が見つかりません</div>;
   }
 
