@@ -24,7 +24,7 @@ standard-imghdr = "^3.13.0"
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.2"
 pytest-dotenv = "^0.5.2"
-Faker = "^8.8.0"
+Faker = ">=8.8,<41.0"
 black = "^26.3"
 pytest-cov = ">=2.12.1,<8.0.0"
 httpretty = "^1.1.4"
