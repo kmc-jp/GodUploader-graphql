@@ -6,6 +6,7 @@ import pytest
 from goduploader.config import app_config
 from goduploader.db import engine, session
 from goduploader.graphql.schema import schema
+from goduploader.graphql.type.mutation import upload_artwork as upload_artwork_module
 from goduploader.model import Base
 from graphene.test import Client
 from mocket import Mocketizer
@@ -28,6 +29,30 @@ def prepare_temporary_public_dir():
         app_config.public_folder = str(public)
 
         yield
+
+
+class _SerialExecutor:
+    """ThreadPoolExecutor の代わりに逐次実行するテスト用 Executor"""
+
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def map(self, fn, *iterables):
+        return list(map(fn, *iterables))
+
+
+@pytest.fixture(scope="function", autouse=True)
+def serialize_thread_pool(monkeypatch):
+    # mocket はスレッドセーフではなく、複数スレッドから同時にモックへリクエストすると
+    # レスポンスが混線して slack_sdk のリトライが発生し、テストが不安定になるため
+    # テスト中は外部サービスへの共有を逐次実行にする
+    monkeypatch.setattr(upload_artwork_module, "ThreadPoolExecutor", _SerialExecutor)
 
 
 @pytest.fixture(scope="function", autouse=True)
