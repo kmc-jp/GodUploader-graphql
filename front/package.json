@@ -82,7 +82,7 @@
     "oxlint": "^1.98.0",
     "relay-compiler": "^21.0.1",
     "relay-test-utils": "^21.0.1",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vite-plugin-node-polyfills": "^0.28.0",
     "vite-plugin-relay": "^2.2.1",
