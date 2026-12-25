@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<fd69fc6c164135411c82c5d33367adb9>>
+ * @generated SignedSource<<aadd1b22f16882adbb67e8655cea4e26>>
  * @lightSyntaxTransform
  */
 
@@ -142,6 +142,47 @@ return {
               {
                 "alias": null,
                 "args": null,
+                "concreteType": "IllustConnection",
+                "kind": "LinkedField",
+                "name": "illusts",
+                "plural": false,
+                "selections": [
+                  {
+                    "alias": null,
+                    "args": null,
+                    "concreteType": "IllustEdge",
+                    "kind": "LinkedField",
+                    "name": "edges",
+                    "plural": true,
+                    "selections": [
+                      {
+                        "alias": null,
+                        "args": null,
+                        "concreteType": "Illust",
+                        "kind": "LinkedField",
+                        "name": "node",
+                        "plural": false,
+                        "selections": [
+                          (v2/*:: as any*/),
+                          {
+                            "alias": null,
+                            "args": null,
+                            "kind": "ScalarField",
+                            "name": "thumbnailUrl",
+                            "storageKey": null
+                          }
+                        ],
+                        "storageKey": null
+                      }
+                    ],
+                    "storageKey": null
+                  }
+                ],
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
                 "concreteType": "TagConnection",
                 "kind": "LinkedField",
                 "name": "tags",
@@ -190,12 +231,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "ad139716f3606c8e2d21beecfbfee399",
+    "cacheID": "66277bb3cf5a9a9d3548d5c64cdda1be",
     "id": null,
     "metadata": {},
     "name": "UpdateArtworkFormTestRendererQuery",
     "operationKind": "query",
-    "text": "query UpdateArtworkFormTestRendererQuery(\n  $id: ID!\n) {\n  node(id: $id) {\n    __typename\n    ... on Artwork {\n      ...UpdateArtworkForm_artwork\n    }\n    id\n  }\n}\n\nfragment UpdateArtworkForm_artwork on Artwork {\n  id\n  title\n  caption\n  rating\n  tags {\n    edges {\n      node {\n        name\n        id\n      }\n    }\n  }\n}\n"
+    "text": "query UpdateArtworkFormTestRendererQuery(\n  $id: ID!\n) {\n  node(id: $id) {\n    __typename\n    ... on Artwork {\n      ...UpdateArtworkForm_artwork\n    }\n    id\n  }\n}\n\nfragment UpdateArtworkForm_artwork on Artwork {\n  id\n  title\n  caption\n  rating\n  illusts {\n    edges {\n      node {\n        id\n        thumbnailUrl\n      }\n    }\n  }\n  tags {\n    edges {\n      node {\n        name\n        id\n      }\n    }\n  }\n}\n"
   }
 };
 })();

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<757bfab8c91611b1ac153019b46ff98d>>
+ * @generated SignedSource<<9bfd21ef2ef82bb30b6b6f288455959e>>
  * @lightSyntaxTransform
  */
 
@@ -13,6 +13,14 @@ import { FragmentRefs } from "relay-runtime";
 export type UpdateArtworkForm_artwork$data = {
   readonly caption: string;
   readonly id: string;
+  readonly illusts: {
+    readonly edges: ReadonlyArray<{
+      readonly node: {
+        readonly id: string;
+        readonly thumbnailUrl: string;
+      } | null | undefined;
+    } | null | undefined>;
+  } | null | undefined;
   readonly rating: ArtworkRatingEnum;
   readonly tags: {
     readonly edges: ReadonlyArray<{
@@ -29,19 +37,21 @@ export type UpdateArtworkForm_artwork$key = {
   readonly " $fragmentSpreads": FragmentRefs<"UpdateArtworkForm_artwork">;
 };
 
-const node: ReaderFragment = {
+const node: ReaderFragment = (function(){
+var v0 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "id",
+  "storageKey": null
+};
+return {
   "argumentDefinitions": [],
   "kind": "Fragment",
   "metadata": null,
   "name": "UpdateArtworkForm_artwork",
   "selections": [
-    {
-      "alias": null,
-      "args": null,
-      "kind": "ScalarField",
-      "name": "id",
-      "storageKey": null
-    },
+    (v0/*:: as any*/),
     {
       "alias": null,
       "args": null,
@@ -61,6 +71,47 @@ const node: ReaderFragment = {
       "args": null,
       "kind": "ScalarField",
       "name": "rating",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": "IllustConnection",
+      "kind": "LinkedField",
+      "name": "illusts",
+      "plural": false,
+      "selections": [
+        {
+          "alias": null,
+          "args": null,
+          "concreteType": "IllustEdge",
+          "kind": "LinkedField",
+          "name": "edges",
+          "plural": true,
+          "selections": [
+            {
+              "alias": null,
+              "args": null,
+              "concreteType": "Illust",
+              "kind": "LinkedField",
+              "name": "node",
+              "plural": false,
+              "selections": [
+                (v0/*:: as any*/),
+                {
+                  "alias": null,
+                  "args": null,
+                  "kind": "ScalarField",
+                  "name": "thumbnailUrl",
+                  "storageKey": null
+                }
+              ],
+              "storageKey": null
+            }
+          ],
+          "storageKey": null
+        }
+      ],
       "storageKey": null
     },
     {
@@ -107,7 +158,8 @@ const node: ReaderFragment = {
   "type": "Artwork",
   "abstractKey": null
 };
+})();
 
-(node as any).hash = "968e05fd935b0d1d4659f273c429f3f7";
+(node as any).hash = "cc4063fd2b30c8d0a0bd6b832da9f2a8";
 
 export default node;

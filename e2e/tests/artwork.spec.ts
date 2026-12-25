@@ -1,4 +1,11 @@
-import { expect, test, uniqueSuffix } from "../helpers/fixtures";
+import { readFileSync } from "node:fs";
+
+import {
+  expect,
+  fixtureImage,
+  test,
+  uniqueSuffix,
+} from "../helpers/fixtures";
 
 test.describe("作品詳細ページ", () => {
   test("コメントを投稿できる", async ({ page, kmcid, uploadArtwork }) => {
@@ -68,6 +75,69 @@ test.describe("作品詳細ページ", () => {
     await expect(
       page.getByRole("link", { name: `#編集前タグ${suffix}` }),
     ).toHaveCount(0);
+  });
+
+  test("アップロードした画像を差し替えられる", async ({
+    page,
+    uploadArtwork,
+  }) => {
+    await uploadArtwork({
+      title: `差し替え ${uniqueSuffix()}`,
+      files: [fixtureImage("me.png"), fixtureImage("small.png")],
+    });
+
+    const images = page.locator(".carousel-item img");
+    await expect(images).toHaveCount(2);
+    const imageURLs = () =>
+      images.evaluateAll((imgs) =>
+        imgs.map((img) => (img as HTMLImageElement).src),
+      );
+    const before = await imageURLs();
+
+    await page.getByRole("button", { name: "情報の編集" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByLabel("2枚目の画像を差し替える")
+      .setInputFiles(fixtureImage("me.jpg"));
+    await expect(dialog.locator('img[src^="blob:"]')).toHaveCount(1);
+    await dialog.getByRole("button", { name: "保存する" }).click();
+    await expect(dialog).toBeHidden();
+
+    // リロードしなくても差し替え後の画像が表示される
+    await expect.poll(async () => (await imageURLs())[1]).not.toBe(before[1]);
+
+    await page.reload();
+    await expect(images).toHaveCount(2);
+    const after = await imageURLs();
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).not.toBe(before[1]);
+    const resp = await page.request.get(after[1]);
+    expect(resp.ok()).toBe(true);
+    expect(await resp.body()).toEqual(readFileSync(fixtureImage("me.jpg")));
+  });
+
+  test("差し替える画像の形式が不正なときはエラーが表示され、作品は変更されない", async ({
+    page,
+    uploadArtwork,
+  }) => {
+    const title = `差し替え失敗 ${uniqueSuffix()}`;
+    await uploadArtwork({ title });
+
+    await page.getByRole("button", { name: "情報の編集" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("タイトル").fill("変更されないタイトル");
+    await dialog.getByLabel("1枚目の画像を差し替える").setInputFiles({
+      name: "hello.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("hello"),
+    });
+    await dialog.getByRole("button", { name: "保存する" }).click();
+    await expect(
+      dialog.getByText(/アップロードできるのはGIF, PNG, JPEG形式の画像のみです/),
+    ).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
   });
 
   test("作品を削除できる", async ({ page, uploadArtwork }) => {
