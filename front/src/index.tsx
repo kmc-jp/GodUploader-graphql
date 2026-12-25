@@ -12,7 +12,7 @@ import RelayEnvironment from "./RelayEnvironment";
 async function enableMocking() {
   if (!import.meta.env.DEV || import.meta.env.VITE_USE_MSW !== "1") return;
   const { worker } = await import("./mocks/browser");
-  return worker.start({ onUnhandledRequest: "warn" });
+  return worker.start({ onUnhandledFrame: "warn" });
 }
 
 const router = createBrowserRouter([{ path: "*", element: <App /> }]);
