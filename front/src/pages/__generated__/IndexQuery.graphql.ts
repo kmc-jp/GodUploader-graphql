@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<8f478af7e74283de2eee7cab97022cc4>>
+ * @generated SignedSource<<1173dd23de2eca6e6ca5b5a5cab6daaf>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -83,7 +82,7 @@ v2 = {
           "name": "node",
           "plural": false,
           "selections": [
-            (v0/*: any*/),
+            (v0/*:: as any*/),
             {
               "alias": null,
               "args": null,
@@ -91,7 +90,7 @@ v2 = {
               "name": "kmcid",
               "storageKey": null
             },
-            (v1/*: any*/),
+            (v1/*:: as any*/),
             {
               "alias": null,
               "args": null,
@@ -179,8 +178,8 @@ v9 = [
     "name": "first",
     "value": 8
   },
-  (v3/*: any*/),
-  (v4/*: any*/)
+  (v3/*:: as any*/),
+  (v4/*:: as any*/)
 ];
 return {
   "fragment": {
@@ -189,12 +188,12 @@ return {
     "metadata": null,
     "name": "IndexQuery",
     "selections": [
-      (v2/*: any*/),
+      (v2/*:: as any*/),
       {
         "alias": "safeArtworks",
         "args": [
-          (v3/*: any*/),
-          (v4/*: any*/)
+          (v3/*:: as any*/),
+          (v4/*:: as any*/)
         ],
         "concreteType": "ArtworkConnection",
         "kind": "LinkedField",
@@ -222,16 +221,16 @@ return {
                     "kind": "FragmentSpread",
                     "name": "ArtworkListItem_artwork"
                   },
-                  (v5/*: any*/)
+                  (v5/*:: as any*/)
                 ],
                 "storageKey": null
               },
-              (v6/*: any*/)
+              (v6/*:: as any*/)
             ],
             "storageKey": null
           },
-          (v7/*: any*/),
-          (v8/*: any*/)
+          (v7/*:: as any*/),
+          (v8/*:: as any*/)
         ],
         "storageKey": "__Index_safeArtworks_connection(rating:[\"safe\"],sort:[\"CREATED_AT_DESC\"])"
       }
@@ -245,10 +244,10 @@ return {
     "kind": "Operation",
     "name": "IndexQuery",
     "selections": [
-      (v2/*: any*/),
+      (v2/*:: as any*/),
       {
         "alias": "safeArtworks",
-        "args": (v9/*: any*/),
+        "args": (v9/*:: as any*/),
         "concreteType": "ArtworkConnection",
         "kind": "LinkedField",
         "name": "artworks",
@@ -270,7 +269,7 @@ return {
                 "name": "node",
                 "plural": false,
                 "selections": [
-                  (v0/*: any*/),
+                  (v0/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -307,7 +306,7 @@ return {
                         "name": "thumbnailUrl",
                         "storageKey": null
                       },
-                      (v0/*: any*/)
+                      (v0/*:: as any*/)
                     ],
                     "storageKey": null
                   },
@@ -319,27 +318,27 @@ return {
                     "name": "account",
                     "plural": false,
                     "selections": [
-                      (v1/*: any*/),
-                      (v0/*: any*/)
+                      (v1/*:: as any*/),
+                      (v0/*:: as any*/)
                     ],
                     "storageKey": null
                   },
-                  (v5/*: any*/)
+                  (v5/*:: as any*/)
                 ],
                 "storageKey": null
               },
-              (v6/*: any*/)
+              (v6/*:: as any*/)
             ],
             "storageKey": null
           },
-          (v7/*: any*/),
-          (v8/*: any*/)
+          (v7/*:: as any*/),
+          (v8/*:: as any*/)
         ],
         "storageKey": "artworks(first:8,rating:[\"safe\"],sort:[\"CREATED_AT_DESC\"])"
       },
       {
         "alias": "safeArtworks",
-        "args": (v9/*: any*/),
+        "args": (v9/*:: as any*/),
         "filters": [
           "sort",
           "rating"
