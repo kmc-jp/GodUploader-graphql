@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<3eb7bf71f8aef34a13f14a13518db9cb>>
+ * @generated SignedSource<<229f2cfd01cd7ca9e627cdd2b9a002bb>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -55,7 +54,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "SlackChannelInputQuery",
-    "selections": (v0/*: any*/),
+    "selections": (v0/*:: as any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -64,7 +63,7 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "SlackChannelInputQuery",
-    "selections": (v0/*: any*/)
+    "selections": (v0/*:: as any*/)
   },
   "params": {
     "cacheID": "9ed28239a1042837f996bedfcff0c247",

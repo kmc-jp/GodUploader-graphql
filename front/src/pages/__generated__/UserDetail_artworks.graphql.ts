@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<0b8ee785f502c51f17a581707767d47c>>
+ * @generated SignedSource<<cf21fec557028c361a8d373e4009eff1>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -52,7 +51,7 @@ return {
         "count": "count",
         "cursor": "cursor",
         "direction": "backward",
-        "path": (v0/*: any*/)
+        "path": (v0/*:: as any*/)
       }
     ],
     "refetch": {
@@ -62,7 +61,7 @@ return {
           "count": "count",
           "cursor": "cursor"
         },
-        "path": (v0/*: any*/)
+        "path": (v0/*:: as any*/)
       },
       "fragmentPathInResult": [
         "node"

@@ -85,10 +85,10 @@ const ArtworkDetail: React.FC = () => {
               kmcid
               name
             }
-            ...UpdateArtworkForm_artwork
-            ...IllustCarousel_illusts
-            ...ArtworkLikeList_likes
-            ...ArtworkComment_comments
+            ...UpdateArtworkForm_artwork @alias(as: "updateArtworkForm")
+            ...IllustCarousel_illusts @alias(as: "illustCarousel")
+            ...ArtworkLikeList_likes @alias(as: "likeList")
+            ...ArtworkComment_comments @alias(as: "artworkComment")
             tags {
               edges {
                 node {
@@ -161,14 +161,14 @@ const ArtworkDetail: React.FC = () => {
             </Link>
           </p>
           <p>{formatDateTime(createdAt)}</p>
-          {artwork.editable && (
+          {artwork.editable && artwork.updateArtworkForm && (
             <ArtworkInformationProvider
               initialTitle={artwork.title}
               initialCaption={artwork.caption}
               initialTags={tags}
               initialAgeRestriction={ratingToAgeRestriction(artwork.rating)}
             >
-              <UpdateArtworkModal artworkKey={artwork} />
+              <UpdateArtworkModal artworkKey={artwork.updateArtworkForm} />
             </ArtworkInformationProvider>
           )}
         </Card.Header>
@@ -206,14 +206,18 @@ const ArtworkDetail: React.FC = () => {
             </div>
           )}
           <div className="mb-2 d-flex justify-content-between">
-            <LikeList artwork={artwork} />
+            {artwork.likeList && <LikeList artwork={artwork.likeList} />}
             <ShareButton
               title={artwork.title}
               url={`${import.meta.env.PUBLIC_URL}/artwork/${artwork.id}`}
             />
           </div>
-          <IllustCarousel artwork={artwork} />
-          <ArtworkComment artwork={artwork} />
+          {artwork.illustCarousel && (
+            <IllustCarousel artwork={artwork.illustCarousel} />
+          )}
+          {artwork.artworkComment && (
+            <ArtworkComment artwork={artwork.artworkComment} />
+          )}
           {artwork.editable && (
             <div className="mt-2 d-flex justify-content-center">
               <DeleteArtworkButton artworkId={artwork.id} />

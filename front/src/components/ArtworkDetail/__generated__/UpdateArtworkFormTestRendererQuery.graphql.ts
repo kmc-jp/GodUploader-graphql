@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<65a9c6306de40b2e0e553b2b058328ba>>
+ * @generated SignedSource<<fd69fc6c164135411c82c5d33367adb9>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -16,7 +15,9 @@ export type UpdateArtworkFormTestRendererQuery$variables = {
 export type UpdateArtworkFormTestRendererQuery$data = {
   readonly node: {
     readonly id: string;
-    readonly " $fragmentSpreads": FragmentRefs<"UpdateArtworkForm_artwork">;
+    readonly updateArtworkForm?: {
+      readonly " $fragmentSpreads": FragmentRefs<"UpdateArtworkForm_artwork">;
+    } | null | undefined;
   } | null | undefined;
 };
 export type UpdateArtworkFormTestRendererQuery = {
@@ -48,14 +49,14 @@ v2 = {
 };
 return {
   "fragment": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
     "name": "UpdateArtworkFormTestRendererQuery",
     "selections": [
       {
         "alias": null,
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "node",
@@ -65,15 +66,26 @@ return {
             "kind": "InlineFragment",
             "selections": [
               {
-                "args": null,
-                "kind": "FragmentSpread",
-                "name": "UpdateArtworkForm_artwork"
+                "fragment": {
+                  "kind": "InlineFragment",
+                  "selections": [
+                    {
+                      "args": null,
+                      "kind": "FragmentSpread",
+                      "name": "UpdateArtworkForm_artwork"
+                    }
+                  ],
+                  "type": "Artwork",
+                  "abstractKey": null
+                },
+                "kind": "AliasedInlineFragmentSpread",
+                "name": "updateArtworkForm"
               }
             ],
             "type": "Artwork",
             "abstractKey": null
           },
-          (v2/*: any*/)
+          (v2/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -83,13 +95,13 @@ return {
   },
   "kind": "Request",
   "operation": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
     "name": "UpdateArtworkFormTestRendererQuery",
     "selections": [
       {
         "alias": null,
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "node",
@@ -102,7 +114,7 @@ return {
             "name": "__typename",
             "storageKey": null
           },
-          (v2/*: any*/),
+          (v2/*:: as any*/),
           {
             "kind": "InlineFragment",
             "selections": [
@@ -158,7 +170,7 @@ return {
                             "name": "name",
                             "storageKey": null
                           },
-                          (v2/*: any*/)
+                          (v2/*:: as any*/)
                         ],
                         "storageKey": null
                       }
@@ -188,6 +200,6 @@ return {
 };
 })();
 
-(node as any).hash = "51b6f2b93ffb8381ac41cd2fc04d745e";
+(node as any).hash = "257272c972b0f0e1df0f931a42da3995";
 
 export default node;

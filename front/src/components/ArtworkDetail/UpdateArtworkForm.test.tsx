@@ -16,7 +16,7 @@ const testRendererQuery = graphql`
   query UpdateArtworkFormTestRendererQuery($id: ID!) {
     node(id: $id) {
       ... on Artwork {
-        ...UpdateArtworkForm_artwork
+        ...UpdateArtworkForm_artwork @alias(as: "updateArtworkForm")
       }
       id
     }
@@ -31,7 +31,7 @@ const TestRenderer = () => {
     { id: ARTWORK_ID },
   );
 
-  if (!data.node) return null;
+  if (!data.node?.updateArtworkForm) return null;
 
   // タイトルと年齢制限に required があるため、初期値を設定して HTML5 バリデーションを通過させる
   return (
@@ -39,7 +39,7 @@ const TestRenderer = () => {
       initialTitle="既存のタイトル"
       initialAgeRestriction="SAFE"
     >
-      <UpdateArtworkModal artworkKey={data.node} />
+      <UpdateArtworkModal artworkKey={data.node.updateArtworkForm} />
     </ArtworkInformationProvider>
   );
 };
