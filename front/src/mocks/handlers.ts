@@ -1,4 +1,5 @@
-import { graphql, HttpResponse } from "msw";
+import { HttpResponse } from "msw";
+import { graphql } from "msw/graphql";
 
 import {
   getDb,
@@ -8,8 +9,11 @@ import {
 } from "./db";
 import { CommentFactory, LikeFactory } from "./factories";
 
+// VITE_BASENAMEの値によらずマッチするように、オリジンはワイルドカードにしておく
+const api = graphql.link("*/api/graphql");
+
 export const handlers = [
-  graphql.query("IndexQuery", async () => {
+  api.query("IndexQuery", async () => {
     const { accounts, artworks } = await getDb();
     return HttpResponse.json({
       data: {
@@ -19,7 +23,7 @@ export const handlers = [
     });
   }),
 
-  graphql.query("ArtworkDetailQuery", async ({ variables }) => {
+  api.query("ArtworkDetailQuery", async ({ variables }) => {
     const { artworks } = await getDb();
     const artwork = artworks.find((a) => a.id === variables.id) ?? null;
     return HttpResponse.json({
@@ -31,7 +35,7 @@ export const handlers = [
     });
   }),
 
-  graphql.query("UserDetailQuery", async ({ variables }) => {
+  api.query("UserDetailQuery", async ({ variables }) => {
     const { accounts, artworks } = await getDb();
     const user = accounts.find((a) => a.kmcid === variables.kmcid) ?? null;
     if (!user) return HttpResponse.json({ data: { user: null } });
@@ -45,7 +49,7 @@ export const handlers = [
     });
   }),
 
-  graphql.query("RecentArtworksQuery", async ({ variables }) => {
+  api.query("RecentArtworksQuery", async ({ variables }) => {
     const { artworks } = await getDb();
     const ratings: string[] = variables.rating ?? ["safe"];
     const filtered = artworks.filter((a) => ratings.includes(a.rating ?? ""));
@@ -56,7 +60,7 @@ export const handlers = [
     });
   }),
 
-  graphql.query("ArtworkListPaginationQuery", async ({ variables }) => {
+  api.query("ArtworkListPaginationQuery", async ({ variables }) => {
     const { accounts, artworks } = await getDb();
     const account = accounts.find((a) => a.id === variables.id) ?? null;
     if (!account) return HttpResponse.json({ data: { node: null } });
@@ -78,7 +82,7 @@ export const handlers = [
     });
   }),
 
-  graphql.query("RecentArtworkListPaginationQuery", async ({ variables }) => {
+  api.query("RecentArtworkListPaginationQuery", async ({ variables }) => {
     const { artworks } = await getDb();
     const ratings: string[] = variables.rating ?? ["safe"];
     const filtered = artworks.filter((a) => ratings.includes(a.rating ?? ""));
@@ -93,21 +97,21 @@ export const handlers = [
     });
   }),
 
-  graphql.query("TagsQuery", async () => {
+  api.query("TagsQuery", async () => {
     const { tags } = await getDb();
     return HttpResponse.json({
       data: { allTags: toConnection(tags) },
     });
   }),
 
-  graphql.query("TagsInputQuery", async () => {
+  api.query("TagsInputQuery", async () => {
     const { tags } = await getDb();
     return HttpResponse.json({
       data: { allTags: toConnection(tags) },
     });
   }),
 
-  graphql.query("SlackChannelInputQuery", () => {
+  api.query("SlackChannelInputQuery", () => {
     return HttpResponse.json({
       data: {
         allSlackChannels: [
@@ -119,14 +123,14 @@ export const handlers = [
     });
   }),
 
-  graphql.query("UploadArtworkModalQuery", async () => {
+  api.query("UploadArtworkModalQuery", async () => {
     const { accounts } = await getDb();
     return HttpResponse.json({
       data: { viewer: { kmcid: accounts[0].kmcid } },
     });
   }),
 
-  graphql.query("TaggedArtworksQuery", async ({ variables }) => {
+  api.query("TaggedArtworksQuery", async ({ variables }) => {
     const { artworks, tags } = await getDb();
     const tag = tags.find((t) => t.name === variables.tag) ?? null;
     const tagged = tag
@@ -142,28 +146,28 @@ export const handlers = [
     });
   }),
 
-  graphql.query("RedirectToMyPageQuery", async () => {
+  api.query("RedirectToMyPageQuery", async () => {
     const { accounts } = await getDb();
     return HttpResponse.json({
       data: { viewer: { kmcid: accounts[0].kmcid } },
     });
   }),
 
-  graphql.query("UploadArtworkQuery", async () => {
+  api.query("UploadArtworkQuery", async () => {
     const { accounts } = await getDb();
     return HttpResponse.json({
       data: { viewer: { kmcid: accounts[0].kmcid } },
     });
   }),
 
-  graphql.query("RedirectFolderToArtworkQuery", async () => {
+  api.query("RedirectFolderToArtworkQuery", async () => {
     const { artworks } = await getDb();
     return HttpResponse.json({
       data: { artworkByFolderId: { id: artworks[0].id } },
     });
   }),
 
-  graphql.mutation("UploadArtworkMutation", async () => {
+  api.mutation("UploadArtworkMutation", async () => {
     const { accounts } = await getDb();
     return HttpResponse.json({
       data: {
@@ -178,7 +182,7 @@ export const handlers = [
     });
   }),
 
-  graphql.mutation("UpdateArtworkMutation", async ({ variables }) => {
+  api.mutation("UpdateArtworkMutation", async ({ variables }) => {
     const { artworks } = await getDb();
     const artwork =
       artworks.find((a) => a.id === variables.input?.id) ?? artworks[0];
@@ -187,7 +191,7 @@ export const handlers = [
     });
   }),
 
-  graphql.mutation("DeleteArtworkMutation", ({ variables }) => {
+  api.mutation("DeleteArtworkMutation", ({ variables }) => {
     return HttpResponse.json({
       data: {
         deleteArtwork: { deletedArtworkId: variables.input?.id ?? null },
@@ -195,7 +199,7 @@ export const handlers = [
     });
   }),
 
-  graphql.mutation("CreateCommentMutation", async ({ variables }) => {
+  api.mutation("CreateCommentMutation", async ({ variables }) => {
     const { accounts } = await getDb();
     const comment = await CommentFactory.build({
       text: variables.input?.text ?? "",
@@ -206,7 +210,7 @@ export const handlers = [
     });
   }),
 
-  graphql.mutation("LikeArtworkMutation", async () => {
+  api.mutation("LikeArtworkMutation", async () => {
     const { accounts } = await getDb();
     const like = await LikeFactory.build({
       account: { id: accounts[0].id, kmcid: accounts[0].kmcid },
@@ -216,7 +220,7 @@ export const handlers = [
     });
   }),
 
-  graphql.mutation("UpdateAccountMutation", async ({ variables }) => {
+  api.mutation("UpdateAccountMutation", async ({ variables }) => {
     const { accounts } = await getDb();
     return HttpResponse.json({
       data: {
@@ -230,7 +234,7 @@ export const handlers = [
     });
   }),
 
-  graphql.mutation("UpdateTagMutation", async ({ variables }) => {
+  api.mutation("UpdateTagMutation", async ({ variables }) => {
     const { tags } = await getDb();
     const tag = tags.find((t) => t.id === variables.input?.id) ?? null;
     return HttpResponse.json({
