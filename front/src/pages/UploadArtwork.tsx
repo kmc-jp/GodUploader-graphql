@@ -88,7 +88,10 @@ const UploadArtworkForm = () => {
   );
 
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(PointerSensor, {
+      // 制約がないと押した時点でドラッグが始まり、画像の削除ボタンのクリックが無効になる
+      activationConstraint: { distance: 5 },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
@@ -103,8 +106,8 @@ const UploadArtworkForm = () => {
       if (active.id === over?.id) {
         return;
       }
-      const oldIndex = images.indexOf(active.id);
-      const newIndex = images.indexOf(over.id);
+      const oldIndex = images.findIndex((id) => id === active.id);
+      const newIndex = images.findIndex((id) => id === over.id);
       setFiles((files) => arrayMove(files, oldIndex, newIndex));
     },
     [images, setFiles],
