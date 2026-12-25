@@ -69,6 +69,35 @@ async function dragAndDrop(page: Page, source: Locator, target: Locator) {
   await page.mouse.up();
 }
 
+/** キーボードで index 番目の画像をつかみ、key を1回押した位置に移動して確定する */
+async function moveWithKeyboard(
+  page: Page,
+  index: number,
+  key: "ArrowLeft" | "ArrowRight",
+) {
+  const announcement = page.locator('[aria-live="assertive"]');
+  const source = previews(page).nth(index);
+  const target = previews(page).nth(
+    key === "ArrowRight" ? index + 1 : index - 1,
+  );
+
+  await source.focus();
+  await source.press("Space");
+  // つかめると、現在の位置が読み上げられる
+  await expect(announcement).toContainText("was moved over");
+  // つかんだ直後 (数十ミリ秒) の矢印キーは無視されることがあるので、移動先の画像がずれるまで押し直す
+  await expect(async () => {
+    await page.keyboard.press(key);
+    await expect(target).toHaveCSS(
+      "transform",
+      /^matrix\(1, 0, 0, 1, -?[1-9]/,
+      { timeout: 1_000 },
+    );
+  }).toPass();
+  await page.keyboard.press("Space");
+  await expect(announcement).toContainText("was dropped");
+}
+
 test.describe("作品のアップロード", () => {
   test("アップロードすると作品詳細ページに遷移し、内容が表示される", async ({
     page,
@@ -123,5 +152,42 @@ test.describe("作品のアップロード", () => {
     await expect
       .poll(() => detailOrder(page))
       .toEqual(["small.png", "me.jpg", "me.png"]);
+  });
+
+  test("複数の画像をキーボードで並び替えられる", async ({ page }) => {
+    await page.goto("/artwork/new");
+    await page.locator("input#file").setInputFiles(IMAGES.map(fixtureImage));
+    await expect
+      .poll(() => previewOrder(page))
+      .toEqual(["me.png", "me.jpg", "small.png"]);
+
+    // 先頭の画像を1つ右へ
+    await moveWithKeyboard(page, 0, "ArrowRight");
+    await expect
+      .poll(() => previewOrder(page))
+      .toEqual(["me.jpg", "me.png", "small.png"]);
+
+    // 末尾の画像を1つ左へ
+    await moveWithKeyboard(page, 2, "ArrowLeft");
+    await expect
+      .poll(() => previewOrder(page))
+      .toEqual(["me.jpg", "small.png", "me.png"]);
+  });
+
+  test("追加した画像のうち、選んだ画像だけを削除できる", async ({ page }) => {
+    await page.goto("/artwork/new");
+    await page.locator("input#file").setInputFiles(IMAGES.map(fixtureImage));
+    await expect
+      .poll(() => previewOrder(page))
+      .toEqual(["me.png", "me.jpg", "small.png"]);
+
+    // 削除ボタンはドラッグできる要素の中にあるが、クリックは削除として扱われる
+    await previews(page)
+      .nth(1)
+      .getByRole("button", { name: "この画像を削除する" })
+      .click();
+    await expect
+      .poll(() => previewOrder(page))
+      .toEqual(["me.png", "small.png"]);
   });
 });
