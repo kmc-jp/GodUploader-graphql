@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<bfe74283788c171c6273c459b3b73928>>
+ * @generated SignedSource<<d94fa8eb3c55c1e893d8636f7a4be4f6>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -43,7 +42,7 @@ return {
         "name": "viewer",
         "plural": false,
         "selections": [
-          (v0/*: any*/)
+          (v0/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -65,7 +64,7 @@ return {
         "name": "viewer",
         "plural": false,
         "selections": [
-          (v0/*: any*/),
+          (v0/*:: as any*/),
           {
             "alias": null,
             "args": null,

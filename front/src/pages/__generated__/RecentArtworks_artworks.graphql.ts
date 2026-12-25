@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<9a87de1b648e1a55cd1b850f1648034c>>
+ * @generated SignedSource<<7510b87f39c69c51159698406a980aef>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -55,7 +54,7 @@ return {
         "count": "count",
         "cursor": "cursor",
         "direction": "forward",
-        "path": (v0/*: any*/)
+        "path": (v0/*:: as any*/)
       }
     ],
     "refetch": {
@@ -65,7 +64,7 @@ return {
           "cursor": "cursor"
         },
         "backward": null,
-        "path": (v0/*: any*/)
+        "path": (v0/*:: as any*/)
       },
       "fragmentPathInResult": [],
       "operation": RecentArtworkListPaginationQuery_graphql

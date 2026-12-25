@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<07ff394ee0675c28e313da77277a04ea>>
+ * @generated SignedSource<<3905d3ea849c50524adddb767316f247>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -22,10 +21,19 @@ export type ArtworkDetailQuery$data = {
       readonly kmcid: string;
       readonly name: string;
     } | null | undefined;
+    readonly artworkComment: {
+      readonly " $fragmentSpreads": FragmentRefs<"ArtworkComment_comments">;
+    } | null | undefined;
     readonly caption: string;
     readonly createdAt: string;
     readonly editable: boolean;
     readonly id: string;
+    readonly illustCarousel: {
+      readonly " $fragmentSpreads": FragmentRefs<"IllustCarousel_illusts">;
+    } | null | undefined;
+    readonly likeList: {
+      readonly " $fragmentSpreads": FragmentRefs<"ArtworkLikeList_likes">;
+    } | null | undefined;
     readonly nextArtwork: {
       readonly id: string;
       readonly nsfw: boolean;
@@ -52,7 +60,9 @@ export type ArtworkDetailQuery$data = {
       } | null | undefined>;
     } | null | undefined;
     readonly title: string;
-    readonly " $fragmentSpreads": FragmentRefs<"ArtworkComment_comments" | "ArtworkLikeList_likes" | "IllustCarousel_illusts" | "UpdateArtworkForm_artwork">;
+    readonly updateArtworkForm: {
+      readonly " $fragmentSpreads": FragmentRefs<"UpdateArtworkForm_artwork">;
+    } | null | undefined;
   } | {
     // This will never be '%other', but we need some
     // value in case none of the concrete values match.
@@ -115,9 +125,9 @@ v6 = {
   "storageKey": null
 },
 v7 = [
-  (v3/*: any*/),
-  (v4/*: any*/),
-  (v5/*: any*/),
+  (v3/*:: as any*/),
+  (v4/*:: as any*/),
+  (v5/*:: as any*/),
   {
     "alias": null,
     "args": null,
@@ -126,7 +136,7 @@ v7 = [
     "name": "topIllust",
     "plural": false,
     "selections": [
-      (v6/*: any*/)
+      (v6/*:: as any*/)
     ],
     "storageKey": null
   }
@@ -181,16 +191,16 @@ v14 = {
   "name": "account",
   "plural": false,
   "selections": [
-    (v3/*: any*/),
-    (v12/*: any*/),
-    (v13/*: any*/)
+    (v3/*:: as any*/),
+    (v12/*:: as any*/),
+    (v13/*:: as any*/)
   ],
   "storageKey": null
 },
 v15 = [
-  (v3/*: any*/),
-  (v4/*: any*/),
-  (v5/*: any*/),
+  (v3/*:: as any*/),
+  (v4/*:: as any*/),
+  (v5/*:: as any*/),
   {
     "alias": null,
     "args": null,
@@ -199,8 +209,8 @@ v15 = [
     "name": "topIllust",
     "plural": false,
     "selections": [
-      (v6/*: any*/),
-      (v3/*: any*/)
+      (v6/*:: as any*/),
+      (v3/*:: as any*/)
     ],
     "storageKey": null
   }
@@ -240,20 +250,20 @@ v19 = [
 ];
 return {
   "fragment": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
     "name": "ArtworkDetailQuery",
     "selections": [
       {
         "alias": "artworkWithBidirectional",
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "node",
         "plural": false,
         "selections": [
-          (v2/*: any*/),
+          (v2/*:: as any*/),
           {
             "kind": "InlineFragment",
             "selections": [
@@ -264,7 +274,7 @@ return {
                 "kind": "LinkedField",
                 "name": "previousArtwork",
                 "plural": false,
-                "selections": (v7/*: any*/),
+                "selections": (v7/*:: as any*/),
                 "storageKey": null
               },
               {
@@ -274,35 +284,79 @@ return {
                 "kind": "LinkedField",
                 "name": "nextArtwork",
                 "plural": false,
-                "selections": (v7/*: any*/),
+                "selections": (v7/*:: as any*/),
                 "storageKey": null
               },
-              (v3/*: any*/),
-              (v4/*: any*/),
-              (v8/*: any*/),
-              (v9/*: any*/),
-              (v10/*: any*/),
-              (v11/*: any*/),
-              (v14/*: any*/),
+              (v3/*:: as any*/),
+              (v4/*:: as any*/),
+              (v8/*:: as any*/),
+              (v9/*:: as any*/),
+              (v10/*:: as any*/),
+              (v11/*:: as any*/),
+              (v14/*:: as any*/),
               {
-                "args": null,
-                "kind": "FragmentSpread",
-                "name": "UpdateArtworkForm_artwork"
+                "fragment": {
+                  "kind": "InlineFragment",
+                  "selections": [
+                    {
+                      "args": null,
+                      "kind": "FragmentSpread",
+                      "name": "UpdateArtworkForm_artwork"
+                    }
+                  ],
+                  "type": "Artwork",
+                  "abstractKey": null
+                },
+                "kind": "AliasedInlineFragmentSpread",
+                "name": "updateArtworkForm"
               },
               {
-                "args": null,
-                "kind": "FragmentSpread",
-                "name": "IllustCarousel_illusts"
+                "fragment": {
+                  "kind": "InlineFragment",
+                  "selections": [
+                    {
+                      "args": null,
+                      "kind": "FragmentSpread",
+                      "name": "IllustCarousel_illusts"
+                    }
+                  ],
+                  "type": "Artwork",
+                  "abstractKey": null
+                },
+                "kind": "AliasedInlineFragmentSpread",
+                "name": "illustCarousel"
               },
               {
-                "args": null,
-                "kind": "FragmentSpread",
-                "name": "ArtworkLikeList_likes"
+                "fragment": {
+                  "kind": "InlineFragment",
+                  "selections": [
+                    {
+                      "args": null,
+                      "kind": "FragmentSpread",
+                      "name": "ArtworkLikeList_likes"
+                    }
+                  ],
+                  "type": "Artwork",
+                  "abstractKey": null
+                },
+                "kind": "AliasedInlineFragmentSpread",
+                "name": "likeList"
               },
               {
-                "args": null,
-                "kind": "FragmentSpread",
-                "name": "ArtworkComment_comments"
+                "fragment": {
+                  "kind": "InlineFragment",
+                  "selections": [
+                    {
+                      "args": null,
+                      "kind": "FragmentSpread",
+                      "name": "ArtworkComment_comments"
+                    }
+                  ],
+                  "type": "Artwork",
+                  "abstractKey": null
+                },
+                "kind": "AliasedInlineFragmentSpread",
+                "name": "artworkComment"
               },
               {
                 "alias": null,
@@ -328,8 +382,8 @@ return {
                         "name": "node",
                         "plural": false,
                         "selections": [
-                          (v3/*: any*/),
-                          (v13/*: any*/)
+                          (v3/*:: as any*/),
+                          (v13/*:: as any*/)
                         ],
                         "storageKey": null
                       }
@@ -352,20 +406,20 @@ return {
   },
   "kind": "Request",
   "operation": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
     "name": "ArtworkDetailQuery",
     "selections": [
       {
         "alias": "artworkWithBidirectional",
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "concreteType": null,
         "kind": "LinkedField",
         "name": "node",
         "plural": false,
         "selections": [
-          (v2/*: any*/),
-          (v3/*: any*/),
+          (v2/*:: as any*/),
+          (v3/*:: as any*/),
           {
             "kind": "InlineFragment",
             "selections": [
@@ -376,7 +430,7 @@ return {
                 "kind": "LinkedField",
                 "name": "previousArtwork",
                 "plural": false,
-                "selections": (v15/*: any*/),
+                "selections": (v15/*:: as any*/),
                 "storageKey": null
               },
               {
@@ -386,15 +440,15 @@ return {
                 "kind": "LinkedField",
                 "name": "nextArtwork",
                 "plural": false,
-                "selections": (v15/*: any*/),
+                "selections": (v15/*:: as any*/),
                 "storageKey": null
               },
-              (v4/*: any*/),
-              (v8/*: any*/),
-              (v9/*: any*/),
-              (v10/*: any*/),
-              (v11/*: any*/),
-              (v14/*: any*/),
+              (v4/*:: as any*/),
+              (v8/*:: as any*/),
+              (v9/*:: as any*/),
+              (v10/*:: as any*/),
+              (v11/*:: as any*/),
+              (v14/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -419,8 +473,8 @@ return {
                         "name": "node",
                         "plural": false,
                         "selections": [
-                          (v13/*: any*/),
-                          (v3/*: any*/)
+                          (v13/*:: as any*/),
+                          (v3/*:: as any*/)
                         ],
                         "storageKey": null
                       }
@@ -454,7 +508,7 @@ return {
                         "name": "node",
                         "plural": false,
                         "selections": [
-                          (v3/*: any*/),
+                          (v3/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -469,7 +523,7 @@ return {
                             "name": "webpUrl",
                             "storageKey": null
                           },
-                          (v6/*: any*/)
+                          (v6/*:: as any*/)
                         ],
                         "storageKey": null
                       }
@@ -488,7 +542,7 @@ return {
               },
               {
                 "alias": null,
-                "args": (v16/*: any*/),
+                "args": (v16/*:: as any*/),
                 "concreteType": "LikeConnection",
                 "kind": "LinkedField",
                 "name": "likes",
@@ -518,17 +572,17 @@ return {
                             "name": "account",
                             "plural": false,
                             "selections": [
-                              (v3/*: any*/),
-                              (v12/*: any*/)
+                              (v3/*:: as any*/),
+                              (v12/*:: as any*/)
                             ],
                             "storageKey": null
                           },
-                          (v3/*: any*/),
-                          (v2/*: any*/)
+                          (v3/*:: as any*/),
+                          (v2/*:: as any*/)
                         ],
                         "storageKey": null
                       },
-                      (v17/*: any*/)
+                      (v17/*:: as any*/)
                     ],
                     "storageKey": null
                   },
@@ -557,13 +611,13 @@ return {
                     ],
                     "storageKey": null
                   },
-                  (v18/*: any*/)
+                  (v18/*:: as any*/)
                 ],
                 "storageKey": "likes(first:10000000)"
               },
               {
                 "alias": null,
-                "args": (v16/*: any*/),
+                "args": (v16/*:: as any*/),
                 "filters": null,
                 "handle": "connection",
                 "key": "ArtworkDetail_likes",
@@ -572,7 +626,7 @@ return {
               },
               {
                 "alias": null,
-                "args": (v19/*: any*/),
+                "args": (v19/*:: as any*/),
                 "concreteType": "CommentConnection",
                 "kind": "LinkedField",
                 "name": "comments",
@@ -601,7 +655,7 @@ return {
                             "name": "text",
                             "storageKey": null
                           },
-                          (v9/*: any*/),
+                          (v9/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -610,17 +664,17 @@ return {
                             "name": "account",
                             "plural": false,
                             "selections": [
-                              (v12/*: any*/),
-                              (v3/*: any*/)
+                              (v12/*:: as any*/),
+                              (v3/*:: as any*/)
                             ],
                             "storageKey": null
                           },
-                          (v3/*: any*/),
-                          (v2/*: any*/)
+                          (v3/*:: as any*/),
+                          (v2/*:: as any*/)
                         ],
                         "storageKey": null
                       },
-                      (v17/*: any*/)
+                      (v17/*:: as any*/)
                     ],
                     "storageKey": null
                   },
@@ -649,13 +703,13 @@ return {
                     ],
                     "storageKey": null
                   },
-                  (v18/*: any*/)
+                  (v18/*:: as any*/)
                 ],
                 "storageKey": "comments(last:1000000)"
               },
               {
                 "alias": null,
-                "args": (v19/*: any*/),
+                "args": (v19/*:: as any*/),
                 "filters": null,
                 "handle": "connection",
                 "key": "ArtworkComment_comments",
@@ -682,6 +736,6 @@ return {
 };
 })();
 
-(node as any).hash = "c68f97d98bed16316668617fc766020d";
+(node as any).hash = "4af823faad239b05bd3c2df5bb0b39ce";
 
 export default node;
