@@ -1,8 +1,13 @@
+from io import BytesIO
+from pathlib import Path
+
+from goduploader.config import app_config
 from goduploader.db import session
-from goduploader.model import Artwork, Tag
+from goduploader.model import Artwork, Illust, Tag
 from graphene.relay import Node
 from goduploader.model.artwork import ArtworkRatingEnum
 from tests.util import create_account, create_artwork, mock_context
+from werkzeug.datastructures import FileStorage
 
 UPDATE_ARTWORK_QUERY = """
 mutation UpdateArtworkTestMutation (
@@ -95,3 +100,137 @@ def test_update_artwork_tag(client):
 
     tag_2 = session.query(Tag).filter_by(name="tag_2").first()
     assert tag_2.artworks_count == 1
+
+
+REPLACE_ILLUST_QUERY = """
+mutation ReplaceIllustTestMutation (
+    $id: ID!,
+    $illustReplacements: [IllustReplacementInput!],
+) {
+    updateArtwork(input: {
+        id: $id,
+        title: "new title",
+        caption: "new caption",
+        tags: [],
+        illustReplacements: $illustReplacements,
+    }) {
+        artwork {
+            illusts {
+                edges {
+                    node {
+                        id
+                        filename
+                    }
+                }
+            }
+        }
+    }
+}
+"""
+
+DATA_DIR = Path(__file__).parent.parent / "data"
+
+
+def create_artwork_with_illusts(account, filenames):
+    return create_artwork(
+        account=account, illusts=[Illust(filename=f) for f in filenames]
+    )
+
+
+def replace_illusts(client, account, artwork, replacements):
+    return client.execute(
+        REPLACE_ILLUST_QUERY,
+        variable_values={
+            "id": Node.to_global_id("Artwork", artwork.id),
+            "illustReplacements": [
+                {
+                    "illustId": Node.to_global_id("Illust", illust.id),
+                    "file": FileStorage(
+                        stream=BytesIO((DATA_DIR / source_file).read_bytes()),
+                        filename=source_file,
+                    ),
+                }
+                for illust, source_file in replacements
+            ],
+        },
+        context_value=mock_context(kmcid=account.kmcid),
+    )
+
+
+def test_update_artwork_replace_illust(client):
+    account = create_account()
+    artwork = create_artwork_with_illusts(account, ["1.png", "2.png", "3.png"])
+    illust_ids = [illust.id for illust in artwork.illusts]
+
+    result = replace_illusts(client, account, artwork, [(artwork.illusts[1], "me.jpg")])
+    assert "errors" not in result
+
+    nodes = [
+        edge["node"]
+        for edge in result["data"]["updateArtwork"]["artwork"]["illusts"]["edges"]
+    ]
+    assert [node["id"] for node in nodes] == [
+        Node.to_global_id("Illust", id) for id in illust_ids
+    ], "画像のIDと順番は変わらない"
+    assert nodes[0]["filename"] == "1.png"
+    assert nodes[2]["filename"] == "3.png"
+
+    session.expire_all()
+    replaced = session.query(Illust).filter_by(id=illust_ids[1]).first()
+    assert replaced.filename == nodes[1]["filename"]
+    assert replaced.filename != "2.png"
+    assert (
+        Path(replaced.image_path("full")).read_bytes()
+        == (DATA_DIR / "me.jpg").read_bytes()
+    )
+    assert Path(replaced.image_path("thumbnail")).exists()
+    assert Path(replaced.image_path("webp")).exists()
+
+
+def assert_not_updated(artwork_id, title, filenames):
+    session.rollback()
+    session.expire_all()
+    artwork = session.query(Artwork).filter_by(id=artwork_id).first()
+    assert artwork.title == title
+    assert [illust.filename for illust in artwork.illusts] == filenames
+    assert list((Path(app_config.public_folder) / "illusts").iterdir()) == []
+
+
+def test_update_artwork_replace_illust_invalid_filetype(client):
+    account = create_account()
+    artwork = create_artwork_with_illusts(account, ["1.png", "2.png"])
+    title = artwork.title
+
+    result = replace_illusts(
+        client,
+        account,
+        artwork,
+        [(artwork.illusts[0], "me.png"), (artwork.illusts[1], "hello.txt")],
+    )
+    assert "GIF, PNG, JPEG形式の画像のみ" in result["errors"][0]["message"]
+    assert_not_updated(artwork.id, title, ["1.png", "2.png"])
+
+
+def test_update_artwork_cannot_replace_illust_of_other_artwork(client):
+    account = create_account()
+    artwork = create_artwork_with_illusts(account, ["1.png"])
+    title = artwork.title
+    other_artwork = create_artwork_with_illusts(create_account(), ["other.png"])
+
+    result = replace_illusts(
+        client, account, artwork, [(other_artwork.illusts[0], "me.png")]
+    )
+    assert result["errors"][0]["message"] == "Illust not found"
+    assert_not_updated(artwork.id, title, ["1.png"])
+    assert other_artwork.illusts[0].filename == "other.png"
+
+
+def test_update_artwork_replace_illust_can_owner_only(client):
+    artwork = create_artwork_with_illusts(create_account(), ["1.png"])
+    title = artwork.title
+
+    result = replace_illusts(
+        client, create_account(), artwork, [(artwork.illusts[0], "me.png")]
+    )
+    assert result["errors"][0]["message"] == "You cannot update this artwork"
+    assert_not_updated(artwork.id, title, ["1.png"])

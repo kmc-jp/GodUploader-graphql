@@ -1,6 +1,4 @@
-import imghdr
 import logging
-import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import List, Optional
 
@@ -12,8 +10,7 @@ from goduploader.external_service.slack import share_to_slack
 from goduploader.external_service.twitter import post_tweet
 from goduploader.graphql.type.artwork import Artwork
 from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
-from goduploader.image.thumbnail import generate_thumbnail
-from goduploader.image.webp import generate_webp
+from goduploader.image.store import read_image, store_image
 from goduploader.model import Artwork as ArtworkModel
 from goduploader.model import Illust as IllustModel
 from goduploader.model import Account as AccountModel
@@ -87,27 +84,7 @@ class UploadArtwork(graphene.ClientIDMutation):
             channel_ids.append(legacy_channel_id)
 
         for buf in files:
-            content = buf.stream.read()
-            ext = imghdr.what(buf.filename, content)
-            if ext not in {"gif", "png", "jpeg"}:
-                raise Exception(
-                    f"アップロードできるのはGIF, PNG, JPEG形式の画像のみです。{ext or '対応していない'}形式のファイルはアップロードできません"
-                )
-
-            filename = f"{uuid.uuid4()}.{ext}"
-            illust = IllustModel(
-                filename=filename,
-            )
-
-            illust_path = illust.image_path("full")
-            thumbnail_path = illust.image_path("thumbnail")
-            webp_path = illust.image_path("webp")
-            with open(illust_path, "wb") as dst:
-                dst.write(content)
-
-            generate_thumbnail(illust_path, thumbnail_path)
-            generate_webp(illust_path, webp_path)
-
+            illust = IllustModel(filename=store_image(*read_image(buf)))
             session.add(illust)
             artwork.illusts.append(illust)
 

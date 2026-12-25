@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<c7a99455f213c4b756ee4d7a23393a2e>>
+ * @generated SignedSource<<a29ed0b29b8626f7e9044b98a1d0ac29>>
  * @lightSyntaxTransform
  */
 
@@ -13,9 +13,14 @@ export type UpdateArtworkInput = {
   caption: string;
   clientMutationId?: string | null | undefined;
   id: string;
+  illustReplacements?: ReadonlyArray<IllustReplacementInput> | null | undefined;
   rating?: ArtworkRatingEnum | null | undefined;
   tags: ReadonlyArray<string>;
   title: string;
+};
+export type IllustReplacementInput = {
+  file: null;
+  illustId: string;
 };
 export type UpdateArtworkMutation$variables = {
   input: UpdateArtworkInput;
@@ -25,6 +30,16 @@ export type UpdateArtworkMutation$data = {
     readonly artwork: {
       readonly caption: string;
       readonly id: string;
+      readonly illusts: {
+        readonly edges: ReadonlyArray<{
+          readonly node: {
+            readonly id: string;
+            readonly imageUrl: string;
+            readonly thumbnailUrl: string;
+            readonly webpUrl: string;
+          } | null | undefined;
+        } | null | undefined>;
+      } | null | undefined;
       readonly rating: ArtworkRatingEnum;
       readonly tags: {
         readonly edges: ReadonlyArray<{
@@ -88,6 +103,61 @@ v5 = {
 v6 = {
   "alias": null,
   "args": null,
+  "concreteType": "IllustConnection",
+  "kind": "LinkedField",
+  "name": "illusts",
+  "plural": false,
+  "selections": [
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": "IllustEdge",
+      "kind": "LinkedField",
+      "name": "edges",
+      "plural": true,
+      "selections": [
+        {
+          "alias": null,
+          "args": null,
+          "concreteType": "Illust",
+          "kind": "LinkedField",
+          "name": "node",
+          "plural": false,
+          "selections": [
+            (v2/*:: as any*/),
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "imageUrl",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "webpUrl",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "thumbnailUrl",
+              "storageKey": null
+            }
+          ],
+          "storageKey": null
+        }
+      ],
+      "storageKey": null
+    }
+  ],
+  "storageKey": null
+},
+v7 = {
+  "alias": null,
+  "args": null,
   "kind": "ScalarField",
   "name": "name",
   "storageKey": null
@@ -119,6 +189,7 @@ return {
               (v3/*:: as any*/),
               (v4/*:: as any*/),
               (v5/*:: as any*/),
+              (v6/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -143,7 +214,7 @@ return {
                         "name": "node",
                         "plural": false,
                         "selections": [
-                          (v6/*:: as any*/)
+                          (v7/*:: as any*/)
                         ],
                         "storageKey": null
                       }
@@ -189,6 +260,7 @@ return {
               (v3/*:: as any*/),
               (v4/*:: as any*/),
               (v5/*:: as any*/),
+              (v6/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -213,7 +285,7 @@ return {
                         "name": "node",
                         "plural": false,
                         "selections": [
-                          (v6/*:: as any*/),
+                          (v7/*:: as any*/),
                           (v2/*:: as any*/)
                         ],
                         "storageKey": null
@@ -233,16 +305,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "7ee0513f40b884341cf553a200b6dc3c",
+    "cacheID": "6d28561906193221945366ca0a4b8d4b",
     "id": null,
     "metadata": {},
     "name": "UpdateArtworkMutation",
     "operationKind": "mutation",
-    "text": "mutation UpdateArtworkMutation(\n  $input: UpdateArtworkInput!\n) {\n  updateArtwork(input: $input) {\n    artwork {\n      id\n      title\n      caption\n      rating\n      tags {\n        edges {\n          node {\n            name\n            id\n          }\n        }\n      }\n    }\n  }\n}\n"
+    "text": "mutation UpdateArtworkMutation(\n  $input: UpdateArtworkInput!\n) {\n  updateArtwork(input: $input) {\n    artwork {\n      id\n      title\n      caption\n      rating\n      illusts {\n        edges {\n          node {\n            id\n            imageUrl\n            webpUrl\n            thumbnailUrl\n          }\n        }\n      }\n      tags {\n        edges {\n          node {\n            name\n            id\n          }\n        }\n      }\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "2780761dd232ff8520d718d00f433808";
+(node as any).hash = "394d4d5581dcd774c8972d0d6af6d10c";
 
 export default node;

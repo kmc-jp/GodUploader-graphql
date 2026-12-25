@@ -208,6 +208,14 @@ type IllustEdge {
   cursor: String!
 }
 
+input IllustReplacementInput {
+  """差し替え対象の画像のID"""
+  illustId: ID!
+
+  """差し替え後の画像 (GIF/PNG/JPEG形式)"""
+  file: Upload!
+}
+
 type Like implements Node {
   """The ID of the object."""
   id: ID!
@@ -416,6 +424,9 @@ input UpdateArtworkInput {
 
   """更新後の年齢制限"""
   rating: ArtworkRatingEnum
+
+  """差し替える画像。指定しなかった画像は変更されない"""
+  illustReplacements: [IllustReplacementInput!]
   clientMutationId: String
 }
 

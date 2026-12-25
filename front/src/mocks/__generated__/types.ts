@@ -277,6 +277,13 @@ export type IllustEdge = {
   node: Maybe<Illust>;
 };
 
+export type IllustReplacementInput = {
+  /** 差し替え後の画像 (GIF/PNG/JPEG形式) */
+  file: Scalars['Upload']['input'];
+  /** 差し替え対象の画像のID */
+  illustId: Scalars['ID']['input'];
+};
+
 export type Like = Node & {
   __typename?: 'Like';
   account: Maybe<Account>;
@@ -570,6 +577,8 @@ export type UpdateArtworkInput = {
   clientMutationId: InputMaybe<Scalars['String']['input']>;
   /** 更新対象の作品のID */
   id: Scalars['ID']['input'];
+  /** 差し替える画像。指定しなかった画像は変更されない */
+  illustReplacements: InputMaybe<Array<IllustReplacementInput>>;
   /** 更新後の年齢制限 */
   rating: InputMaybe<ArtworkRatingEnum>;
   /** 更新後のタグ */
@@ -601,8 +610,10 @@ export type UpdateTagPayload = {
 export type UploadArtworkInput = {
   /** 作品の説明文 */
   caption: Scalars['String']['input'];
-  /** 投稿したことを共有するSlackチャンネルのID */
+  /** 投稿したことを共有するSlackチャンネルのID (後方互換性のために残しています。channelIds を優先してください) */
   channelId: InputMaybe<Scalars['String']['input']>;
+  /** 投稿したことを共有するSlackチャンネルのIDリスト */
+  channelIds: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   clientMutationId: InputMaybe<Scalars['String']['input']>;
   /** アップロードする画像 (GIF/PNG/JPEG形式) */
   files: Array<Scalars['Upload']['input']>;

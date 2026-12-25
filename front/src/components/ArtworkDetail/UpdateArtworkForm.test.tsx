@@ -258,4 +258,81 @@ describe("UpdateArtworkModal", () => {
       expect(vars).toMatchObject({ input: { tags: ["既存タグ"] } });
     });
   });
+
+  // -------------------------------------------------------------------------
+  // 画像の差し替え
+  // -------------------------------------------------------------------------
+
+  describe("画像の差し替え", () => {
+    const illusts = {
+      edges: [1, 2].map((n) => ({
+        node: { id: btoa(`Illust:${n}`), thumbnailUrl: `/thumbnail/${n}.png` },
+      })),
+    };
+    const file = new File(["dummy"], "new.png", { type: "image/png" });
+
+    it("選択した画像だけが illustReplacements と uploadables に含まれる", async () => {
+      const { environment } = renderUpdateArtworkModal();
+      resolveArtworkQuery(environment, { illusts });
+      const executeMutation = vi.spyOn(environment, "executeMutation");
+
+      await openModal();
+      await userEvent.upload(
+        screen.getByLabelText("2枚目の画像を差し替える"),
+        file,
+      );
+
+      await saveAndResolve(environment, (vars) => {
+        expect(vars).toMatchObject({
+          input: {
+            illustReplacements: [{ illustId: btoa("Illust:2"), file: null }],
+          },
+        });
+      });
+      expect(executeMutation.mock.calls[0][0].uploadables).toEqual({
+        "variables.input.illustReplacements.0.file": file,
+      });
+      await waitFor(() =>
+        expect(screen.queryByText("神絵の情報編集")).not.toBeInTheDocument(),
+      );
+    });
+
+    it("差し替えを取り消すと illustReplacements に含まれない", async () => {
+      const { environment } = renderUpdateArtworkModal();
+      resolveArtworkQuery(environment, { illusts });
+
+      await openModal();
+      await userEvent.upload(
+        screen.getByLabelText("1枚目の画像を差し替える"),
+        file,
+      );
+      await userEvent.click(
+        screen.getByRole("button", {
+          name: "1枚目の画像の差し替えを取り消す",
+        }),
+      );
+
+      await saveAndResolve(environment, (vars) => {
+        expect(vars).toMatchObject({ input: { illustReplacements: [] } });
+      });
+    });
+
+    it("更新に失敗するとエラーが表示され、モーダルは開いたままになる", async () => {
+      const { environment } = renderUpdateArtworkModal();
+      resolveArtworkQuery(environment, { illusts });
+
+      await openModal();
+      await userEvent.click(screen.getByRole("button", { name: "保存する" }));
+      act(() => {
+        const mutation = environment.mock.findOperation(
+          (op) => op.request.node.params.operationKind === "mutation",
+        );
+        environment.mock.reject(mutation, new Error("更新に失敗しました"));
+      });
+
+      expect(await screen.findByText("更新に失敗しました")).toBeInTheDocument();
+      expect(screen.getByText("神絵の情報編集")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "保存する" })).toBeEnabled();
+    });
+  });
 });

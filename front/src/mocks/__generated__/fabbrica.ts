@@ -20,6 +20,7 @@ import type {
   Illust,
   IllustConnection,
   IllustEdge,
+  IllustReplacementInput,
   Like,
   LikeArtworkInput,
   LikeArtworkPayload,
@@ -386,6 +387,25 @@ export const defineIllustEdgeFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
+export type OptionalIllustReplacementInput = {
+  __typename?: 'IllustReplacementInput';
+  /** 差し替え後の画像 (GIF/PNG/JPEG形式) */
+  file?: IllustReplacementInput['file'] | undefined;
+  /** 差し替え対象の画像のID */
+  illustId?: IllustReplacementInput['illustId'] | undefined;
+};
+
+/**
+ * Define factory for {@link IllustReplacementInput} model.
+ *
+ * @param options
+ * @returns factory {@link IllustReplacementInputFactoryInterface}
+ */
+export const defineIllustReplacementInputFactory: DefineTypeFactoryInterface<
+  OptionalIllustReplacementInput,
+  {}
+> = defineTypeFactory;
+
 export type OptionalLike = {
   __typename?: 'Like';
   account?: Maybe<OptionalAccount> | undefined;
@@ -707,6 +727,8 @@ export type OptionalUpdateArtworkInput = {
   clientMutationId?: UpdateArtworkInput['clientMutationId'] | undefined;
   /** 更新対象の作品のID */
   id?: UpdateArtworkInput['id'] | undefined;
+  /** 差し替える画像。指定しなかった画像は変更されない */
+  illustReplacements?: Maybe<OptionalIllustReplacementInput[]> | undefined;
   /** 更新後の年齢制限 */
   rating?: UpdateArtworkInput['rating'] | undefined;
   /** 更新後のタグ */
@@ -784,8 +806,10 @@ export type OptionalUploadArtworkInput = {
   __typename?: 'UploadArtworkInput';
   /** 作品の説明文 */
   caption?: UploadArtworkInput['caption'] | undefined;
-  /** 投稿したことを共有するSlackチャンネルのID */
+  /** 投稿したことを共有するSlackチャンネルのID (後方互換性のために残しています。channelIds を優先してください) */
   channelId?: UploadArtworkInput['channelId'] | undefined;
+  /** 投稿したことを共有するSlackチャンネルのIDリスト */
+  channelIds?: UploadArtworkInput['channelIds'] | undefined;
   clientMutationId?: UploadArtworkInput['clientMutationId'] | undefined;
   /** アップロードする画像 (GIF/PNG/JPEG形式) */
   files?: UploadArtworkInput['files'] | undefined;

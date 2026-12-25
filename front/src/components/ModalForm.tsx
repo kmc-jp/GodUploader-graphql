@@ -10,6 +10,7 @@ interface ModalFormProps {
   submittingLabel?: string;
   size?: "sm" | "lg" | "xl";
   isSubmitting?: boolean;
+  submitDisabled?: boolean;
   children: React.ReactNode;
 }
 
@@ -22,6 +23,7 @@ export const ModalForm: React.FC<ModalFormProps> = ({
   submittingLabel,
   size,
   isSubmitting = false,
+  submitDisabled = false,
   children,
 }) => {
   const activeLabel = submittingLabel ?? submitLabel;
@@ -38,7 +40,7 @@ export const ModalForm: React.FC<ModalFormProps> = ({
             type="submit"
             variant="primary"
             className="w-100"
-            disabled={isSubmitting}
+            disabled={isSubmitting || submitDisabled}
           >
             {isSubmitting ? (
               <div className="d-flex align-items-center justify-content-center">

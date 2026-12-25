@@ -16,6 +16,16 @@ export const commitUpdateArtworkMutation = (
             title
             caption
             rating
+            illusts {
+              edges {
+                node {
+                  id
+                  imageUrl
+                  webpUrl
+                  thumbnailUrl
+                }
+              }
+            }
             tags {
               edges {
                 node {
