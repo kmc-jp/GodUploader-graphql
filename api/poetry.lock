@@ -1431,14 +1431,14 @@ files = [
 
 [[package]]
 name = "slack-sdk"
-version = "3.50.0"
+version = "3.52.0"
 description = "The Slack API Platform SDK for Python"
 optional = false
 python-versions = ">=3.7"
 groups = ["main"]
 files = [
-    {file = "slack_sdk-3.50.0-py3-none-any.whl", hash = "sha256:03c3e11729f323599e488b079d0e43c2791a38f30b6b4f40ecc77a63bc1a622b"},
-    {file = "slack_sdk-3.50.0.tar.gz", hash = "sha256:249ab3c206d86a78d0e26e40a292852a5088aaf9b74d6b090556366f406bc6e7"},
+    {file = "slack_sdk-3.52.0-py3-none-any.whl", hash = "sha256:acd7f2aaeb0212b274497a0b95a80ff2669464b628ede6304a5c9c2e3dfe3847"},
+    {file = "slack_sdk-3.52.0.tar.gz", hash = "sha256:f6d4df0ede8c8ca53369d61873d15ef3657baec303745cf8ff29eb5f539903ab"},
 ]
 
 [package.extras]
