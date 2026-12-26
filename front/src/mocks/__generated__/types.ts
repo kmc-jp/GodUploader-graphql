@@ -610,8 +610,6 @@ export type UpdateTagPayload = {
 export type UploadArtworkInput = {
   /** 作品の説明文 */
   caption: Scalars['String']['input'];
-  /** 投稿したことを共有するSlackチャンネルのID (後方互換性のために残しています。channelIds を優先してください) */
-  channelId: InputMaybe<Scalars['String']['input']>;
   /** 投稿したことを共有するSlackチャンネルのIDリスト。重複は取り除かれる。最大10個まで指定できる */
   channelIds: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   clientMutationId: InputMaybe<Scalars['String']['input']>;
