@@ -46,8 +46,8 @@ export async function seedArtwork(
   };
 
   const resp = await request.post("/api/graphql", {
-    // mutation は Referer がフロントのURLで始まっていないと拒否される
-    headers: { Referer: new URL("/", baseURL).toString() },
+    // ブラウザ以外からのリクエストは、Origin がフロントのオリジンと一致しないと拒否される
+    headers: { Origin: new URL(baseURL).origin },
     multipart: {
       operations: JSON.stringify(operations),
       map: JSON.stringify({ "0": ["variables.input.files.0"] }),

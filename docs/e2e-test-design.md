@@ -235,7 +235,7 @@ DBはテストの実行全体で1つを共有し、テストごとの初期化�
 | --- | --- |
 | `DB_URL` | `sqlite:///<repo>/e2e/.tmp/api/god.db` |
 | `PUBLIC_FOLDER` | `<repo>/e2e/.tmp/api/public` |
-| `BASE_URL` | `http://localhost:15173/` (Refererチェック・各種URLの基準) |
+| `BASE_URL` | `http://localhost:15173/` (同一オリジンチェック・各種URLの基準) |
 | `SLACK_TOKEN` | `xoxb-e2e-dummy` |
 | `SLACK_API_BASE_URL` | `http://127.0.0.1:18080/slack/api/` |
 | `GYAZO_ACCESS_TOKEN` | `gyazo-e2e-dummy` |
@@ -259,11 +259,12 @@ DBはテストの実行全体で1つを共有し、テストごとの初期化�
 本番では nginx が `X-Forwarded-User` を付与している。E2Eでは Playwright の `extraHTTPHeaders` で
 このヘッダを付与し、Viteのプロキシ経由でAPIまで届ける。
 
-### Refererチェック
+### 同一オリジンチェック
 
-GraphQL の mutation は `Referer` が `BASE_URL` で始まることを要求する。ブラウザは同一オリジンへの
-リクエストにフルURLのRefererを付与し、Viteのプロキシもそのまま転送するため、`BASE_URL` を
-フロントのオリジンに合わせておけば追加の対応は不要。
+GraphQL API への POST は、`Sec-Fetch-Site` が `same-origin` であることを要求する。このヘッダがない場合は、
+`Origin` が `BASE_URL` のオリジンと一致することを要求する。ブラウザはこれらのヘッダを自動で付与し、
+Viteのプロキシもそのまま転送するため、`BASE_URL` をフロントのオリジンに合わせておけば画面操作では追加の対応は不要。
+`helpers/seed.ts` のようにAPIを直接呼び出す場合は、`Origin` を明示的に付与する。
 
 ## 9. テストの記述方針
 

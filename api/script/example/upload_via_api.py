@@ -50,8 +50,8 @@ def main() -> int:
     }
     files = {"variables.input.files.0": image_path.open("rb")}
     headers = {
-        # リファラチェックがあるので渡しておく
-        "Referer": f"{FRONTEND_URL}/",
+        # 同一オリジンからのリクエストかどうかのチェックがあるので渡しておく
+        "Origin": FRONTEND_URL,
         # X-Forwarded-Userヘッダでアップロード元ユーザーを指定できる
         "X-Forwarded-User": "upload_via_api_py",
     }

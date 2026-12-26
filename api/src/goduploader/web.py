@@ -1,4 +1,3 @@
-from goduploader.graphql.middleware import check_referer_for_mutation_middleware
 from dotenv import find_dotenv, load_dotenv
 from flask.wrappers import Response
 from goduploader.config import app_config
@@ -9,6 +8,7 @@ load_dotenv(find_dotenv())
 import time
 
 from flask import Flask, request
+from goduploader.csrf import origin_from_url, require_same_origin
 from goduploader.db import session
 from goduploader.graphql.schema import schema
 from graphene_file_upload.flask import FileUploadGraphQLView
@@ -41,11 +41,12 @@ def add_x_revision_header(response: Response):
 
 app.add_url_rule(
     "/api/graphql",
-    view_func=FileUploadGraphQLView.as_view(
-        "graphql",
-        schema=schema,
-        graphiql=app.debug,
-        middleware=[check_referer_for_mutation_middleware],
+    view_func=require_same_origin(origin_from_url(app_config.base_url))(
+        FileUploadGraphQLView.as_view(
+            "graphql",
+            schema=schema,
+            graphiql=app.debug,
+        )
     ),
     methods=["GET", "POST"] if app.debug else ["POST"],
 )
