@@ -1,60 +1,66 @@
 from dotenv import find_dotenv, load_dotenv
-from flask.wrappers import Response
 from goduploader.config import app_config
-from goduploader.model.account import Account
 
 load_dotenv(find_dotenv())
 
 import time
 
-from flask import Flask, request
-from goduploader.csrf import origin_from_url, require_same_origin
-from goduploader.db import session
-from goduploader.graphql.schema import schema
-from goduploader.graphql.view import GraphQLView
-
-app = Flask(
-    __name__,
-    static_folder=app_config.public_folder,
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from goduploader.csrf import (
+    CrossOriginRequestError,
+    origin_from_url,
+    require_same_origin,
 )
-app.debug = app_config.debug
+from goduploader.graphql.schema import schema
+from goduploader.graphql.view import GraphQLRouter
+
+app = FastAPI(
+    debug=app_config.debug,
+    # REST APIのドキュメントは公開しない
+    openapi_url=None,
+    redirect_slashes=False,
+)
 
 RELOADED_AT = int(time.time())
 
 
-@app.before_request
-def load_user():
-    kmcid = request.headers.get("X-Forwarded-User")
-    request.user = Account.find_or_create_by_kmcid(kmcid)
-
-
-@app.route("/api/ping")
-def ping():
-    return {"ok": True}
-
-
-@app.after_request
-def add_x_revision_header(response: Response):
-    response.headers.add("X-Revision", RELOADED_AT)
+@app.middleware("http")
+async def add_x_revision_header(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Revision"] = str(RELOADED_AT)
     return response
 
 
-app.add_url_rule(
-    "/api/graphql",
-    view_func=require_same_origin(origin_from_url(app_config.base_url))(
-        GraphQLView.as_view(
-            "graphql",
-            schema=schema,
-            graphql_ide="graphiql" if app.debug else None,
-            allow_queries_via_get=app.debug,
-            # CSRF対策は require_same_origin で行っている
-            multipart_uploads_enabled=True,
-        )
-    ),
-    methods=["GET", "POST"] if app.debug else ["POST"],
+@app.exception_handler(CrossOriginRequestError)
+async def reject_cross_origin_request(request: Request, exc: CrossOriginRequestError):
+    return JSONResponse({"errors": [{"message": str(exc)}]}, status_code=403)
+
+
+@app.get("/api/ping")
+async def ping():
+    return {"ok": True}
+
+
+app.include_router(
+    GraphQLRouter(
+        schema,
+        path="/api/graphql",
+        graphql_ide="graphiql" if app_config.debug else None,
+        allow_queries_via_get=app_config.debug,
+        # サブスクリプションは提供していないので、WebSocketなどでの接続は受け付けない
+        subscription_protocols=(),
+        # CSRF対策は require_same_origin で行っている
+        multipart_uploads_enabled=True,
+        dependencies=[
+            Depends(require_same_origin(origin_from_url(app_config.base_url)))
+        ],
+    )
 )
 
-
-@app.teardown_appcontext
-def shutdown_sessions(exception=None):
-    session.remove()
+app.mount(
+    "/public",
+    # 画像の保存先がシンボリックリンクになっていても配信できるようにする
+    StaticFiles(directory=app_config.public_folder, follow_symlink=True),
+)

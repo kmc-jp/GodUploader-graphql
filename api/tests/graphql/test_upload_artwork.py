@@ -8,7 +8,7 @@ from strawberry.relay import from_base64, to_base64
 from mocket.plugins.httpretty import httpretty
 from tests.httpmock import TwitterAPIMock
 from tests.util import create_account, mock_context
-from werkzeug.datastructures import FileStorage
+from starlette.datastructures import UploadFile
 
 UPLOAD_ARTWORK_QUERY = """
     mutation UploadArtworkTestMutation (
@@ -49,10 +49,9 @@ def test_upload_artwork(client):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
@@ -104,8 +103,8 @@ def test_upload_artwork_filetype(client, source_file: str, can_upload: bool):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename=source_file,
                 )
             ],
@@ -127,10 +126,9 @@ def test_upload_artwork_share_option_shate_to_slack_none(client):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
@@ -154,10 +152,9 @@ def test_upload_artwork_share_option_shate_to_slack(client):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
@@ -184,10 +181,9 @@ def test_upload_artwork_share_option_shate_to_slack_with_image(client):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
@@ -216,10 +212,9 @@ def test_upload_artwork_share_option_share_to_slack_multiple_channels(client):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
@@ -247,10 +242,9 @@ def _upload_with_channels(client, account, channel_ids):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
@@ -314,10 +308,9 @@ def test_upload_artwork_twitter_share_option_false(client):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
@@ -342,10 +335,9 @@ def test_upload_artwork_twitter_share_option_true(client):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
@@ -375,10 +367,9 @@ def test_upload_artwork_twitter_share_option_true_username(client):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
@@ -416,10 +407,9 @@ def test_upload_artwork_twitter_share_nsfw(client, rating):
         UPLOAD_ARTWORK_QUERY,
         variables={
             "files": [
-                FileStorage(
-                    stream=open(upload_src, "rb"),
+                UploadFile(
+                    file=open(upload_src, "rb"),
                     filename="me.png",
-                    content_type="image/png",
                 )
             ],
             "title": "title",
