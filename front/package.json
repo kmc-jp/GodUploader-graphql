@@ -75,7 +75,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "babel-plugin-relay": "^21.0.1",
     "glob": "^14.0.6",
-    "graphql": "^16.14.0",
+    "graphql": "^17.1.0",
     "happy-dom": "^21.0.4",
     "msw": "^3.0.13",
     "oxfmt": "^0.83.0",
