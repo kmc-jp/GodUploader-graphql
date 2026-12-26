@@ -15,7 +15,7 @@
     "@types/react-relay": "^18.2.1",
     "@types/relay-runtime": "^20.1.1",
     "bootstrap": "^5.3.9",
-    "bootstrap-icons": "^1.5.0",
+    "bootstrap-icons": "^1.13.2",
     "clsx": "^2.1.1",
     "konva": "^10.14.0",
     "react": "^19.3.1",
