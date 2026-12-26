@@ -80,14 +80,38 @@ api() {
     "$@"
 }
 
+# 本リポジトリのmainブランチから実行されたrunだけを選ぶjqフィルタ
+# branch=main での絞り込みは、forkのmainブランチから作られたPRのrunにもマッチするため、
+# イベントの種類とhead側のリポジトリも確認する
+# shellcheck disable=SC2016
+TRUSTED_RUN_FILTER='select(
+  (.event == "push" or .event == "workflow_dispatch")
+  and .head_branch == "main"
+  and ((.head_repository.full_name // "") | ascii_downcase) == ($repo | ascii_downcase)
+  and .path == ".github/workflows/\($workflow)"
+  and .conclusion == "success"
+)'
+
 if [ $# -ge 1 ]; then
-  RUN_ID="$1"
+  echo "Verifying run $1..."
+  RUN=$(api "https://api.github.com/repos/$REPO/actions/runs/$1" \
+    | jq -c --arg repo "$REPO" --arg workflow "$WORKFLOW_FILE" "$TRUSTED_RUN_FILTER")
+  if [ -z "$RUN" ]; then
+    echo "Run $1 is not a successful $WORKFLOW_FILE run on main of $REPO. Aborting." >&2
+    exit 1
+  fi
 else
   echo "Looking up latest successful run of $WORKFLOW_FILE on main..."
-  RUN_ID=$(api "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=1" \
-    | jq -r 'if (.workflow_runs | length) > 0 then .workflow_runs[0].id else error("no successful runs found") end')
-  echo "Using run ID: $RUN_ID"
+  RUN=$(api "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=100" \
+    | jq -c --arg repo "$REPO" --arg workflow "$WORKFLOW_FILE" "[.workflow_runs[] | $TRUSTED_RUN_FILTER] | .[0] // empty")
+  if [ -z "$RUN" ]; then
+    echo "No successful $WORKFLOW_FILE run on main of $REPO found. Aborting." >&2
+    exit 1
+  fi
 fi
+
+RUN_ID=$(jq -r '.id' <<< "$RUN")
+echo "Using run ID: $RUN_ID (commit: $(jq -r '.head_sha' <<< "$RUN"))"
 
 ARTIFACT_URL=$(api "https://api.github.com/repos/$REPO/actions/runs/$RUN_ID/artifacts" \
   | jq -r --arg name "$ARTIFACT_NAME" \
