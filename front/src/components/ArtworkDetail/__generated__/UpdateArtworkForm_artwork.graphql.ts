@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<9bfd21ef2ef82bb30b6b6f288455959e>>
+ * @generated SignedSource<<21d8ef393cded12e72e0568dda310b21>>
  * @lightSyntaxTransform
  */
 
@@ -18,16 +18,16 @@ export type UpdateArtworkForm_artwork$data = {
       readonly node: {
         readonly id: string;
         readonly thumbnailUrl: string;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
   readonly rating: ArtworkRatingEnum;
   readonly tags: {
     readonly edges: ReadonlyArray<{
       readonly node: {
         readonly name: string;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
   readonly title: string;
   readonly " $fragmentType": "UpdateArtworkForm_artwork";

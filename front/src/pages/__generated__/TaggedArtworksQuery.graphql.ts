@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<b66b0887bbf9cbcf6aac259244daf875>>
+ * @generated SignedSource<<bc74f207260f4704107561c68b89c8c5>>
  * @lightSyntaxTransform
  */
 
@@ -21,8 +21,8 @@ export type TaggedArtworksQuery$data = {
     readonly edges: ReadonlyArray<{
       readonly node: {
         readonly " $fragmentSpreads": FragmentRefs<"ArtworkListItem_artwork">;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
 };
 export type TaggedArtworksQuery = {

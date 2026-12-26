@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<5cb46029f1a75dade1a0df1e78d9ecf1>>
+ * @generated SignedSource<<cd71696ec616a8494beb2daac6a29462>>
  * @lightSyntaxTransform
  */
 
@@ -17,8 +17,8 @@ export type IllustCarousel_illusts$data = {
         readonly imageUrl: string;
         readonly thumbnailUrl: string;
         readonly webpUrl: string;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
   readonly " $fragmentType": "IllustCarousel_illusts";
 };

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<cf21fec557028c361a8d373e4009eff1>>
+ * @generated SignedSource<<5b08cd938a3117b6c28523571eb7fb8f>>
  * @lightSyntaxTransform
  */
 
@@ -14,8 +14,8 @@ export type UserDetail_artworks$data = {
     readonly edges: ReadonlyArray<{
       readonly node: {
         readonly " $fragmentSpreads": FragmentRefs<"ArtworkListItem_artwork">;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
   readonly id: string;
   readonly " $fragmentType": "UserDetail_artworks";

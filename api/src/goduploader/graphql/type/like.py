@@ -1,23 +1,27 @@
-import graphene
+from typing import Optional
+
+import strawberry
 from goduploader.graphql.dataloader import AccountLoader, ArtworkLoader, get_loader
+from goduploader.graphql.mapper import mapper
 from goduploader.graphql.type.account import Account
 from goduploader.graphql.type.artwork import Artwork
 from goduploader.model import Like as LikeModel
-from graphene import relay
-from graphene_sqlalchemy import SQLAlchemyObjectType
+from strawberry import relay
 
 
-class Like(SQLAlchemyObjectType):
-    class Meta:
-        model = LikeModel
-        interfaces = (relay.Node,)
+@mapper.type(LikeModel)
+class Like(relay.Node):
+    # relay.Node が定義するグローバルIDを使う
+    __exclude__ = ["id"]
 
-    account = graphene.Field(Account)
+    @strawberry.field
+    async def account(
+        root: strawberry.Parent[LikeModel], info: strawberry.Info
+    ) -> Optional[Account]:
+        return await get_loader(info, AccountLoader).load(root.account_id)
 
-    def resolve_account(root: LikeModel, info):
-        return get_loader(info, AccountLoader).load(root.account_id)
-
-    artwork = graphene.Field(Artwork)
-
-    def resolve_artwork(root: LikeModel, info):
-        return get_loader(info, ArtworkLoader).load(root.artwork_id)
+    @strawberry.field
+    async def artwork(
+        root: strawberry.Parent[LikeModel], info: strawberry.Info
+    ) -> Optional[Artwork]:
+        return await get_loader(info, ArtworkLoader).load(root.artwork_id)

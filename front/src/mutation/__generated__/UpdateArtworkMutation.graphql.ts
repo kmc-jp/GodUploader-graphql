@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<a29ed0b29b8626f7e9044b98a1d0ac29>>
+ * @generated SignedSource<<80d7637f15510030d1c6e0a0cf518e11>>
  * @lightSyntaxTransform
  */
 
@@ -37,16 +37,16 @@ export type UpdateArtworkMutation$data = {
             readonly imageUrl: string;
             readonly thumbnailUrl: string;
             readonly webpUrl: string;
-          } | null | undefined;
-        } | null | undefined>;
+          };
+        }>;
       } | null | undefined;
       readonly rating: ArtworkRatingEnum;
       readonly tags: {
         readonly edges: ReadonlyArray<{
           readonly node: {
             readonly name: string;
-          } | null | undefined;
-        } | null | undefined>;
+          };
+        }>;
       } | null | undefined;
       readonly title: string;
     } | null | undefined;

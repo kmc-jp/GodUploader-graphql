@@ -6,11 +6,11 @@ from goduploader.config import app_config
 from goduploader.model.account import Account
 from goduploader.model.base import Base
 from goduploader.model.relation import artwork_tag_relation
-from graphene.relay import Node
 from sqlalchemy import Column
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.schema import ForeignKey, Index
 from sqlalchemy.sql.sqltypes import Boolean, DateTime, Enum, Integer, String, Text
+from strawberry.relay import to_base64
 
 
 class ArtworkRatingEnum(str, PyEnum):
@@ -30,7 +30,7 @@ class Artwork(Base):
     @property
     def artwork_url(self):
         return urljoin(
-            app_config.base_url, f"artwork/{Node.to_global_id('Artwork', self.id)}"
+            app_config.base_url, f"artwork/{to_base64('Artwork', self.id)}"
         )
 
     rating = Column("rating", Enum(ArtworkRatingEnum), nullable=False, server_default=ArtworkRatingEnum.safe.name)

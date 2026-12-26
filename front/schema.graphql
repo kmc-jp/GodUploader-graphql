@@ -1,293 +1,383 @@
 type Account implements Node {
-  """The ID of the object."""
-  id: ID!
-  kmcid: String!
-  name: String!
+  artworks(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): ArtworkConnection
   artworksCount: Int!
-  lastLoggedIn: DateTime!
+  comments(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): CommentConnection
   createdAt: DateTime!
-  updatedAt: DateTime!
-  artworks(before: String, after: String, first: Int, last: Int): ArtworkConnection
-  comments(before: String, after: String, first: Int, last: Int): CommentConnection
-  likes(before: String, after: String, first: Int, last: Int): LikeConnection
+
+  """The Globally Unique ID of this object"""
+  id: ID!
 
   """ログインユーザーかどうか"""
   isYou: Boolean!
+  kmcid: String!
+  lastLoggedIn: DateTime!
+  likes(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): LikeConnection
+  name: String!
+  updatedAt: DateTime!
 }
 
+"""A connection to a list of items."""
 type AccountConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
+  """Contains the nodes in this connection"""
+  edges: [AccountEdge!]!
 
-  """Contains the nodes in this connection."""
-  edges: [AccountEdge]!
+  """Pagination data for this connection"""
+  pageInfo: PageInfo!
 }
 
-"""A Relay edge containing a `Account` and its cursor."""
+"""An edge in a connection."""
 type AccountEdge {
-  """The item at the end of the edge"""
-  node: Account
-
   """A cursor for use in pagination"""
   cursor: String!
+
+  """The item at the end of the edge"""
+  node: Account!
 }
 
-"""An enumeration."""
 enum AccountSortEnum {
+  ARTWORKS_COUNT_ASC
+  ARTWORKS_COUNT_DESC
+  CREATED_AT_ASC
+  CREATED_AT_DESC
   ID_ASC
   ID_DESC
   KMCID_ASC
   KMCID_DESC
-  NAME_ASC
-  NAME_DESC
-  ARTWORKS_COUNT_ASC
-  ARTWORKS_COUNT_DESC
   LAST_LOGGED_IN_ASC
   LAST_LOGGED_IN_DESC
-  CREATED_AT_ASC
-  CREATED_AT_DESC
+  NAME_ASC
+  NAME_DESC
   UPDATED_AT_ASC
   UPDATED_AT_DESC
 }
 
 type Artwork implements Node {
-  """The ID of the object."""
-  id: ID!
-  accountId: Int!
-  title: String!
-  caption: String!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  illusts(before: String, after: String, first: Int, last: Int): IllustConnection
-  comments(before: String, after: String, first: Int, last: Int): CommentConnection
-  likes(before: String, after: String, first: Int, last: Int): LikeConnection
-  tags(before: String, after: String, first: Int, last: Int): TagConnection
   account: Account
-  nsfw: Boolean!
-  rating: ArtworkRatingEnum!
-  topIllust: Illust
+  accountId: Int!
+  caption: String!
+  comments(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
 
-  """この作品より1つ新しい、同じユーザーの作品を返す"""
-  nextArtwork: Artwork
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
 
-  """この作品より1つ古い、同じユーザーの作品を返す"""
-  previousArtwork: Artwork
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): CommentConnection
+  createdAt: DateTime!
 
   """作品の情報を編集できるかどうかを返す"""
   editable: Boolean!
+
+  """The Globally Unique ID of this object"""
+  id: ID!
+  illusts(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): IllustConnection
+  likes(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): LikeConnection
+
+  """この作品より1つ新しい、同じユーザーの作品を返す"""
+  nextArtwork: Artwork
+  nsfw: Boolean!
+
+  """この作品より1つ古い、同じユーザーの作品を返す"""
+  previousArtwork: Artwork
+  rating: ArtworkRatingEnum!
+  tags(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): TagConnection
+  title: String!
+  topIllust: Illust
+  updatedAt: DateTime!
 }
 
+"""A connection to a list of items."""
 type ArtworkConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
+  """Contains the nodes in this connection"""
+  edges: [ArtworkEdge!]!
 
-  """Contains the nodes in this connection."""
-  edges: [ArtworkEdge]!
+  """Pagination data for this connection"""
+  pageInfo: PageInfo!
 }
 
-"""A Relay edge containing a `Artwork` and its cursor."""
+"""An edge in a connection."""
 type ArtworkEdge {
-  """The item at the end of the edge"""
-  node: Artwork
-
   """A cursor for use in pagination"""
   cursor: String!
+
+  """The item at the end of the edge"""
+  node: Artwork!
 }
 
 """作品の年齢制限 (全年齢/R-18/R-18G) を表すenum"""
 enum ArtworkRatingEnum {
-  safe
   r_18
   r_18g
+  safe
 }
 
-"""An enumeration."""
 enum ArtworkSortEnum {
-  ID_ASC
-  ID_DESC
   ACCOUNT_ID_ASC
   ACCOUNT_ID_DESC
-  TITLE_ASC
-  TITLE_DESC
   CAPTION_ASC
   CAPTION_DESC
   CREATED_AT_ASC
   CREATED_AT_DESC
+  ID_ASC
+  ID_DESC
+  TITLE_ASC
+  TITLE_DESC
   UPDATED_AT_ASC
   UPDATED_AT_DESC
 }
 
 type Comment implements Node {
-  """The ID of the object."""
-  id: ID!
-  text: String!
+  account: Account
   accountId: Int!
+  artwork: Artwork
   artworkId: Int!
   createdAt: DateTime!
+
+  """The Globally Unique ID of this object"""
+  id: ID!
+  text: String!
   updatedAt: DateTime!
-  account: Account
-  artwork: Artwork
 }
 
+"""A connection to a list of items."""
 type CommentConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
+  """Contains the nodes in this connection"""
+  edges: [CommentEdge!]!
 
-  """Contains the nodes in this connection."""
-  edges: [CommentEdge]!
+  """Pagination data for this connection"""
+  pageInfo: PageInfo!
 }
 
-"""A Relay edge containing a `Comment` and its cursor."""
+"""An edge in a connection."""
 type CommentEdge {
-  """The item at the end of the edge"""
-  node: Comment
-
   """A cursor for use in pagination"""
   cursor: String!
+
+  """The item at the end of the edge"""
+  node: Comment!
 }
 
 input CreateCommentInput {
   """コメントをする対象の作品ID"""
   artworkId: ID!
+  clientMutationId: String = null
 
   """コメントの本文"""
   text: String!
-  clientMutationId: String
 }
 
 type CreateCommentPayload {
-  comment: Comment
   clientMutationId: String
+  comment: Comment
 }
 
-"""
-The `DateTime` scalar type represents a DateTime
-value as specified by
-[iso8601](https://en.wikipedia.org/wiki/ISO_8601).
-"""
+"""Date with time (isoformat)"""
 scalar DateTime
 
 input DeleteArtworkInput {
+  clientMutationId: String = null
+
   """削除対象の作品のID"""
   id: ID!
-  clientMutationId: String
 }
 
 type DeleteArtworkPayload {
-  deletedArtworkId: ID
   clientMutationId: String
+  deletedArtworkId: ID
 }
 
 type Illust implements Node {
-  """The ID of the object."""
-  id: ID!
-  artworkId: Int!
-  filename: String!
-  createdAt: DateTime!
-  updatedAt: DateTime!
   artwork: Artwork
+  artworkId: Int!
+  createdAt: DateTime!
+  filename: String!
+
+  """The Globally Unique ID of this object"""
+  id: ID!
   imageUrl: String!
   thumbnailUrl: String!
+  updatedAt: DateTime!
   webpUrl: String!
 }
 
+"""A connection to a list of items."""
 type IllustConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
+  """Contains the nodes in this connection"""
+  edges: [IllustEdge!]!
 
-  """Contains the nodes in this connection."""
-  edges: [IllustEdge]!
+  """Pagination data for this connection"""
+  pageInfo: PageInfo!
 }
 
-"""A Relay edge containing a `Illust` and its cursor."""
+"""An edge in a connection."""
 type IllustEdge {
-  """The item at the end of the edge"""
-  node: Illust
-
   """A cursor for use in pagination"""
   cursor: String!
+
+  """The item at the end of the edge"""
+  node: Illust!
 }
 
 input IllustReplacementInput {
-  """差し替え対象の画像のID"""
-  illustId: ID!
-
   """差し替え後の画像 (GIF/PNG/JPEG形式)"""
   file: Upload!
+
+  """差し替え対象の画像のID"""
+  illustId: ID!
 }
 
 type Like implements Node {
-  """The ID of the object."""
-  id: ID!
+  account: Account
   accountId: Int!
+  artwork: Artwork
   artworkId: Int!
   createdAt: DateTime!
+
+  """The Globally Unique ID of this object"""
+  id: ID!
   updatedAt: DateTime!
-  account: Account
-  artwork: Artwork
 }
 
 input LikeArtworkInput {
   """「いいね」をする対象の作品ID"""
   artworkId: ID!
-  clientMutationId: String
+  clientMutationId: String = null
 }
 
 type LikeArtworkPayload {
-  like: Like
   clientMutationId: String
+  like: Like
 }
 
+"""A connection to a list of items."""
 type LikeConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
+  """Contains the nodes in this connection"""
+  edges: [LikeEdge!]!
 
-  """Contains the nodes in this connection."""
-  edges: [LikeEdge]!
+  """Pagination data for this connection"""
+  pageInfo: PageInfo!
 }
 
-"""A Relay edge containing a `Like` and its cursor."""
+"""An edge in a connection."""
 type LikeEdge {
-  """The item at the end of the edge"""
-  node: Like
-
   """A cursor for use in pagination"""
   cursor: String!
+
+  """The item at the end of the edge"""
+  node: Like!
 }
 
 type Mutation {
   """作品にコメントする"""
   createComment(input: CreateCommentInput!): CreateCommentPayload
 
-  """作品に「いいね」をする"""
-  likeArtwork(input: LikeArtworkInput!): LikeArtworkPayload
-
-  """作品をアップロードする"""
-  uploadArtwork(input: UploadArtworkInput!): UploadArtworkPayload
-
-  """作品の情報を更新する"""
-  updateArtwork(input: UpdateArtworkInput!): UpdateArtworkPayload
-
   """作品を削除する"""
   deleteArtwork(input: DeleteArtworkInput!): DeleteArtworkPayload
+
+  """作品に「いいね」をする"""
+  likeArtwork(input: LikeArtworkInput!): LikeArtworkPayload
 
   """ユーザー情報を更新する"""
   updateAccount(input: UpdateAccountInput!): UpdateAccountPayload
 
+  """作品の情報を更新する"""
+  updateArtwork(input: UpdateArtworkInput!): UpdateArtworkPayload
+
   """タグの情報を更新する"""
   updateTag(input: UpdateTagInput!): UpdateTagPayload
+
+  """作品をアップロードする"""
+  uploadArtwork(input: UploadArtworkInput!): UploadArtworkPayload
 }
 
-"""An object with an ID"""
+"""An object with a Globally Unique ID"""
 interface Node {
-  """The ID of the object."""
+  """The Globally Unique ID of this object"""
   id: ID!
 }
 
-"""
-The Relay compliant `PageInfo` type, containing data necessary to paginate this connection.
-"""
+"""Information to aid in pagination."""
 type PageInfo {
+  """When paginating forwards, the cursor to continue."""
+  endCursor: String
+
   """When paginating forwards, are there more items?"""
   hasNextPage: Boolean!
 
@@ -296,12 +386,73 @@ type PageInfo {
 
   """When paginating backwards, the cursor to continue."""
   startCursor: String
-
-  """When paginating forwards, the cursor to continue."""
-  endCursor: String
 }
 
 type Query {
+  accountByKmcid(kmcid: String!): Account
+  accounts(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+    sort: [AccountSortEnum] = [ID_ASC]
+  ): AccountConnection
+  activeAccounts(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+    sort: [AccountSortEnum] = [ID_ASC]
+  ): AccountConnection
+  allSlackChannels: [SlackChannel]!
+  allTags(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+    sort: [TagSortEnum] = [ID_ASC]
+  ): TagConnection
+
+  """for compatibility"""
+  artworkByFolderId(folderId: Int!): Artwork
+  artworks(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+
+    """取得する作品の年齢制限。複数指定できる。空リストは指定できない"""
+    rating: [ArtworkRatingEnum!] = null
+    sort: [ArtworkSortEnum] = [ID_ASC]
+  ): ArtworkConnection
   node(
     """The ID of the object"""
     id: ID!
@@ -310,26 +461,23 @@ type Query {
     """The IDs of the object"""
     ids: [ID!]!
   ): [Node]!
-  accounts(sort: [AccountSortEnum], before: String, after: String, first: Int, last: Int): AccountConnection
-  artworks(
-    """取得する作品の年齢制限。複数指定できる。空リストは指定できない"""
-    rating: [ArtworkRatingEnum!]
-    sort: [ArtworkSortEnum]
-    before: String
-    after: String
-    first: Int
-    last: Int
-  ): ArtworkConnection
-
-  """for compatibility"""
-  artworkByFolderId(folderId: Int!): Artwork
-  viewer: Account
-  accountByKmcid(kmcid: String!): Account
-  activeAccounts(sort: [AccountSortEnum], before: String, after: String, first: Int, last: Int): AccountConnection
   tagByName(name: String!): Tag
-  taggedArtworks(tag: String!, sort: [ArtworkSortEnum], before: String, after: String, first: Int, last: Int): ArtworkConnection
-  allTags(sort: [TagSortEnum], before: String, after: String, first: Int, last: Int): TagConnection
-  allSlackChannels: [SlackChannel]!
+  taggedArtworks(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+    sort: [ArtworkSortEnum] = [ID_ASC]
+    tag: String!
+  ): ArtworkConnection
+  viewer: Account
 }
 
 type SlackChannel {
@@ -345,48 +493,61 @@ enum SlackShareOptionEnum {
 }
 
 type Tag implements Node {
-  """The ID of the object."""
-  id: ID!
-  editFreezed: Boolean!
-  canonicalName: String!
-  name: String!
+  artworks(
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): ArtworkConnection
   artworksCount: Int!
+  canonicalName: String!
   createdAt: DateTime!
+  editFreezed: Boolean!
+
+  """The Globally Unique ID of this object"""
+  id: ID!
+  name: String!
   updatedAt: DateTime!
-  artworks(before: String, after: String, first: Int, last: Int): ArtworkConnection
 }
 
+"""A connection to a list of items."""
 type TagConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
+  """Contains the nodes in this connection"""
+  edges: [TagEdge!]!
 
-  """Contains the nodes in this connection."""
-  edges: [TagEdge]!
+  """Pagination data for this connection"""
+  pageInfo: PageInfo!
 }
 
-"""A Relay edge containing a `Tag` and its cursor."""
+"""An edge in a connection."""
 type TagEdge {
-  """The item at the end of the edge"""
-  node: Tag
-
   """A cursor for use in pagination"""
   cursor: String!
+
+  """The item at the end of the edge"""
+  node: Tag!
 }
 
-"""An enumeration."""
 enum TagSortEnum {
-  ID_ASC
-  ID_DESC
-  EDIT_FREEZED_ASC
-  EDIT_FREEZED_DESC
-  CANONICAL_NAME_ASC
-  CANONICAL_NAME_DESC
-  NAME_ASC
-  NAME_DESC
   ARTWORKS_COUNT_ASC
   ARTWORKS_COUNT_DESC
+  CANONICAL_NAME_ASC
+  CANONICAL_NAME_DESC
   CREATED_AT_ASC
   CREATED_AT_DESC
+  EDIT_FREEZED_ASC
+  EDIT_FREEZED_DESC
+  ID_ASC
+  ID_DESC
+  NAME_ASC
+  NAME_DESC
   UPDATED_AT_ASC
   UPDATED_AT_DESC
 }
@@ -396,12 +557,14 @@ input TwitterShareOption {
   share: Boolean!
 
   """Twitterに共有する際の投稿者の表示名。空文字やnullのときはKMCIDが使われる"""
-  username: String
+  username: String = null
 }
 
 input UpdateAccountInput {
+  clientMutationId: String = null
+
+  """更新後の表示名"""
   name: String!
-  clientMutationId: String
 }
 
 type UpdateAccountPayload {
@@ -410,24 +573,24 @@ type UpdateAccountPayload {
 }
 
 input UpdateArtworkInput {
+  """更新後の説明文"""
+  caption: String!
+  clientMutationId: String = null
+
   """更新対象の作品のID"""
   id: ID!
 
-  """更新後のタイトル"""
-  title: String!
+  """差し替える画像。指定しなかった画像は変更されない"""
+  illustReplacements: [IllustReplacementInput!] = null
 
-  """更新後の説明文"""
-  caption: String!
+  """更新後の年齢制限"""
+  rating: ArtworkRatingEnum = null
 
   """更新後のタグ"""
   tags: [String!]!
 
-  """更新後の年齢制限"""
-  rating: ArtworkRatingEnum
-
-  """差し替える画像。指定しなかった画像は変更されない"""
-  illustReplacements: [IllustReplacementInput!]
-  clientMutationId: String
+  """更新後のタイトル"""
+  title: String!
 }
 
 type UpdateArtworkPayload {
@@ -436,50 +599,48 @@ type UpdateArtworkPayload {
 }
 
 input UpdateTagInput {
+  clientMutationId: String = null
+
   """更新対象のタグのID"""
   id: ID!
 
   """更新後のタグの表記"""
   name: String!
-  clientMutationId: String
 }
 
 type UpdateTagPayload {
-  tag: Tag
   clientMutationId: String
+  tag: Tag
 }
 
-"""
-Create scalar that ignores normal serialization/deserialization, since
-that will be handled by the multipart request spec
-"""
+"""Represents a file upload."""
 scalar Upload
 
 input UploadArtworkInput {
-  """作品のタイトル"""
-  title: String!
-
   """作品の説明文"""
   caption: String!
 
-  """作品に付けるタグ"""
-  tags: [String!]!
+  """投稿したことを共有するSlackチャンネルのIDリスト。重複は取り除かれる。最大10個まで指定できる"""
+  channelIds: [String] = null
+  clientMutationId: String = null
+
+  """アップロードする画像 (GIF/PNG/JPEG形式)"""
+  files: [Upload!]!
 
   """更新後の年齢制限"""
   rating: ArtworkRatingEnum!
 
   """作品をSlackにシェアするかどうか"""
-  shareOption: SlackShareOptionEnum
+  shareOption: SlackShareOptionEnum = null
 
-  """投稿したことを共有するSlackチャンネルのIDリスト。重複は取り除かれる。最大10個まで指定できる"""
-  channelIds: [String]
+  """作品に付けるタグ"""
+  tags: [String!]!
+
+  """作品のタイトル"""
+  title: String!
 
   """Twitterへの共有設定。nullのときは共有しない"""
-  twitterShareOption: TwitterShareOption
-
-  """アップロードする画像 (GIF/PNG/JPEG形式)"""
-  files: [Upload!]!
-  clientMutationId: String
+  twitterShareOption: TwitterShareOption = null
 }
 
 type UploadArtworkPayload {

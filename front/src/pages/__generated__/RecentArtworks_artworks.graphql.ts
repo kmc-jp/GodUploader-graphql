@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<7510b87f39c69c51159698406a980aef>>
+ * @generated SignedSource<<30c81f2cb0481e0883e52c96eb47c428>>
  * @lightSyntaxTransform
  */
 
@@ -14,8 +14,8 @@ export type RecentArtworks_artworks$data = {
     readonly edges: ReadonlyArray<{
       readonly node: {
         readonly " $fragmentSpreads": FragmentRefs<"ArtworkListItem_artwork">;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
   readonly " $fragmentType": "RecentArtworks_artworks";
 };

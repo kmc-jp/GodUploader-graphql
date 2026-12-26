@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2049f9cf597389159c36d99c5952cbf0>>
+ * @generated SignedSource<<516622d211e5de002dcb176e7f71c7f6>>
  * @lightSyntaxTransform
  */
 
@@ -56,8 +56,8 @@ export type ArtworkDetailQuery$data = {
         readonly node: {
           readonly id: string;
           readonly name: string;
-        } | null | undefined;
-      } | null | undefined>;
+        };
+      }>;
     } | null | undefined;
     readonly title: string;
     readonly updateArtworkForm: {

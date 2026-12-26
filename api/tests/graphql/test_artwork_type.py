@@ -1,4 +1,4 @@
-from graphene.relay.node import Node
+from strawberry.relay import from_base64, to_base64
 from goduploader.model.artwork import ArtworkRatingEnum
 from tests.util import create_account, create_artwork, create_illust, mock_context
 
@@ -29,14 +29,14 @@ def test_artwork_with_bidirectional(client):
 
     result = client.execute(
         ARTWORK_WITH_BIDIRECTIONAL_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artworks[1].id)},
+        variables={"id": to_base64("Artwork", artworks[1].id)},
     )
     assert "data" in result
     assert "artworkWithBidirectional" in result["data"]
     assert result["data"]["artworkWithBidirectional"] == {
-        "id": Node.to_global_id("Artwork", artworks[1].id),
-        "nextArtwork": {"id": Node.to_global_id("Artwork", artworks[2].id)},
-        "previousArtwork": {"id": Node.to_global_id("Artwork", artworks[0].id)},
+        "id": to_base64("Artwork", artworks[1].id),
+        "nextArtwork": {"id": to_base64("Artwork", artworks[2].id)},
+        "previousArtwork": {"id": to_base64("Artwork", artworks[0].id)},
     }
 
 
@@ -50,13 +50,13 @@ def test_artwork_with_bidirectional_previous_not_found(client):
 
     result = client.execute(
         ARTWORK_WITH_BIDIRECTIONAL_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artworks[0].id)},
+        variables={"id": to_base64("Artwork", artworks[0].id)},
     )
     assert "data" in result
     assert "artworkWithBidirectional" in result["data"]
     assert result["data"]["artworkWithBidirectional"] == {
-        "id": Node.to_global_id("Artwork", artworks[0].id),
-        "nextArtwork": {"id": Node.to_global_id("Artwork", artworks[1].id)},
+        "id": to_base64("Artwork", artworks[0].id),
+        "nextArtwork": {"id": to_base64("Artwork", artworks[1].id)},
         "previousArtwork": None,
     }
 
@@ -74,14 +74,14 @@ def test_artwork_with_bidirectional_mine_only(client):
 
     result = client.execute(
         ARTWORK_WITH_BIDIRECTIONAL_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artworks[2].id)},
+        variables={"id": to_base64("Artwork", artworks[2].id)},
     )
     assert "data" in result
     assert "artworkWithBidirectional" in result["data"]
     assert result["data"]["artworkWithBidirectional"] == {
-        "id": Node.to_global_id("Artwork", artworks[2].id),
-        "nextArtwork": {"id": Node.to_global_id("Artwork", artworks[4].id)},
-        "previousArtwork": {"id": Node.to_global_id("Artwork", artworks[0].id)},
+        "id": to_base64("Artwork", artworks[2].id),
+        "nextArtwork": {"id": to_base64("Artwork", artworks[4].id)},
+        "previousArtwork": {"id": to_base64("Artwork", artworks[0].id)},
     }
 
 
@@ -95,21 +95,21 @@ def test_artwork_with_bidirectional_next_not_found(client):
 
     result = client.execute(
         ARTWORK_WITH_BIDIRECTIONAL_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artworks[2].id)},
+        variables={"id": to_base64("Artwork", artworks[2].id)},
     )
     assert "data" in result
     assert "artworkWithBidirectional" in result["data"]
     assert result["data"]["artworkWithBidirectional"] == {
-        "id": Node.to_global_id("Artwork", artworks[2].id),
+        "id": to_base64("Artwork", artworks[2].id),
         "nextArtwork": None,
-        "previousArtwork": {"id": Node.to_global_id("Artwork", artworks[1].id)},
+        "previousArtwork": {"id": to_base64("Artwork", artworks[1].id)},
     }
 
 
 def test_artwork_with_bidirectional_not_found(client):
     result = client.execute(
         ARTWORK_WITH_BIDIRECTIONAL_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", 0)},
+        variables={"id": to_base64("Artwork", 0)},
     )
     assert "data" in result
     assert "artworkWithBidirectional" in result["data"]
@@ -131,7 +131,7 @@ def test_editable_not_logged_in(client):
     artwork = create_artwork()
     result = client.execute(
         EDTIABLE_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artwork.id)},
+        variables={"id": to_base64("Artwork", artwork.id)},
     )
     assert "data" in result
     assert "node" in result["data"]
@@ -142,8 +142,8 @@ def test_editable_unknown_user(client):
     artwork = create_artwork()
     result = client.execute(
         EDTIABLE_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artwork.id)},
-        context_value=mock_context(),
+        variables={"id": to_base64("Artwork", artwork.id)},
+        context=mock_context(),
     )
     assert "data" in result
     assert "node" in result["data"]
@@ -155,8 +155,8 @@ def test_editable_mine(client):
     artwork = create_artwork(account=account)
     result = client.execute(
         EDTIABLE_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artwork.id)},
-        context_value=mock_context(account.kmcid),
+        variables={"id": to_base64("Artwork", artwork.id)},
+        context=mock_context(account.kmcid),
     )
     assert "data" in result
     assert "node" in result["data"]
@@ -169,8 +169,8 @@ def test_editable_others(client):
     artwork = create_artwork(account=other_account)
     result = client.execute(
         EDTIABLE_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artwork.id)},
-        context_value=mock_context(account.kmcid),
+        variables={"id": to_base64("Artwork", artwork.id)},
+        context=mock_context(account.kmcid),
     )
     assert "data" in result
     assert "node" in result["data"]
@@ -196,12 +196,12 @@ def test_top_illust(client):
     create_illust(artwork)
     result = client.execute(
         TOP_ILLUST_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artwork.id)},
+        variables={"id": to_base64("Artwork", artwork.id)},
     )
     assert "data" in result
     assert "node" in result["data"]
     assert "topIllust" in result["data"]["node"]
-    assert Node.from_global_id(result["data"]["node"]["topIllust"]["id"]) == (
+    assert from_base64(result["data"]["node"]["topIllust"]["id"]) == (
         "Illust",
         str(artwork.illusts[0].id),
     )
@@ -223,7 +223,7 @@ def test_nsfw_field_safe(client):
 
     result = client.execute(
         NSFW_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", safe_artwork.id)},
+        variables={"id": to_base64("Artwork", safe_artwork.id)},
     )
 
     assert not result["data"]["node"]["nsfw"]
@@ -234,7 +234,7 @@ def test_nsfw_field_r_18(client):
 
     result = client.execute(
         NSFW_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", safe_artwork.id)},
+        variables={"id": to_base64("Artwork", safe_artwork.id)},
     )
 
     assert result["data"]["node"]["nsfw"]
@@ -245,7 +245,7 @@ def test_nsfw_field_r_18g(client):
 
     result = client.execute(
         NSFW_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", safe_artwork.id)},
+        variables={"id": to_base64("Artwork", safe_artwork.id)},
     )
 
     assert result["data"]["node"]["nsfw"]

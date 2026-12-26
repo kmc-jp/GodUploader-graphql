@@ -8,10 +8,9 @@ from goduploader.db import engine, session
 from goduploader.graphql.schema import schema
 from goduploader.graphql.type.mutation import upload_artwork as upload_artwork_module
 from goduploader.model import Base
-from graphene.test import Client
 from mocket import Mocketizer
 from tests.httpmock import mock_requests
-from tests.util import create_account
+from tests.util import GraphQLClient, create_account
 
 app_config.testing = True
 
@@ -64,8 +63,7 @@ def mock_http_request():
 
 @pytest.fixture(scope="function")
 def client():
-    client = Client(schema)
-    yield client
+    yield GraphQLClient(schema)
 
 
 @pytest.fixture(scope="function", autouse=True)

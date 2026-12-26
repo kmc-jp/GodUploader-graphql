@@ -1,4 +1,4 @@
-from graphene.relay.node import Node
+from strawberry.relay import to_base64
 from tests.util import create_account, mock_context
 
 IS_YOU_NODE_QUERY = """
@@ -24,8 +24,8 @@ def test_is_you(client):
     account = create_account()
     result = client.execute(
         IS_YOU_NODE_QUERY,
-        variable_values={"id": Node.to_global_id("Account", account.id)},
-        context_value=mock_context(kmcid=account.kmcid),
+        variables={"id": to_base64("Account", account.id)},
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "data" in result
     assert "node" in result["data"]
@@ -38,8 +38,8 @@ def test_is_you_not_you(client):
     other_account = create_account()
     result = client.execute(
         IS_YOU_NODE_QUERY,
-        variable_values={"id": Node.to_global_id("Account", other_account.id)},
-        context_value=mock_context(kmcid=account.kmcid),
+        variables={"id": to_base64("Account", other_account.id)},
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "data" in result
     assert "node" in result["data"]
@@ -51,7 +51,7 @@ def test_is_you_viewer(client):
     account = create_account()
     result = client.execute(
         IS_YOU_VIEWER_QUERY,
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "data" in result
     assert "viewer" in result["data"]

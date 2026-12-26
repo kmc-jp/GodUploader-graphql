@@ -1,6 +1,6 @@
 from goduploader.db import session
 from goduploader.model import Comment
-from graphene.relay import Node
+from strawberry.relay import to_base64
 from tests.util import create_account, create_artwork, mock_context
 
 CREATE_COMMENT_QUERY = """
@@ -20,11 +20,11 @@ def test_create_comment(client):
 
     result = client.execute(
         CREATE_COMMENT_QUERY,
-        variable_values={
-            "artworkId": Node.to_global_id("Artwork", artwork.id),
+        variables={
+            "artworkId": to_base64("Artwork", artwork.id),
             "text": "こんにちは",
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
 
@@ -39,11 +39,11 @@ def test_create_comment_strip(client):
 
     result = client.execute(
         CREATE_COMMENT_QUERY,
-        variable_values={
-            "artworkId": Node.to_global_id("Artwork", artwork.id),
+        variables={
+            "artworkId": to_base64("Artwork", artwork.id),
             "text": "      \nこんにちは  \r\n",
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
 

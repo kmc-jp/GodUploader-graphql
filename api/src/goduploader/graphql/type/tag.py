@@ -1,9 +1,21 @@
+from typing import TYPE_CHECKING, Annotated, Iterable, Optional
+
+import strawberry
+from goduploader.graphql.mapper import mapper
 from goduploader.model import Tag as TagModel
-from graphene import relay
-from graphene_sqlalchemy import SQLAlchemyObjectType
+from strawberry import relay
+
+if TYPE_CHECKING:
+    from goduploader.graphql.type.artwork import Artwork
+
+LazyArtwork = Annotated["Artwork", strawberry.lazy("goduploader.graphql.type.artwork")]
 
 
-class Tag(SQLAlchemyObjectType):
-    class Meta:
-        model = TagModel
-        interfaces = (relay.Node,)
+@mapper.type(TagModel)
+class Tag(relay.Node):
+    # relay.Node が定義するグローバルIDを使う
+    __exclude__ = ["id"]
+
+    @relay.connection(Optional[relay.ListConnection[LazyArtwork]])
+    def artworks(root: strawberry.Parent[TagModel]) -> Iterable[LazyArtwork]:
+        return root.artworks

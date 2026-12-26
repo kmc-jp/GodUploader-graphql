@@ -1,118 +1,123 @@
-from typing import List
-import graphene
+from typing import Annotated, Iterable, List, Optional
+
+import strawberry
 from goduploader.db import session
 from goduploader.external_service.slack import get_all_public_channels
+from goduploader.graphql.node import get_node
+from goduploader.graphql.sort import apply_sort, create_sort_enum
 from goduploader.graphql.type.account import Account
-from goduploader.graphql.type.artwork import Artwork, ArtworkRatingEnum
+from goduploader.graphql.type.artwork import Artwork
+from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
 from goduploader.graphql.type.tag import Tag
 from goduploader.model import Account as AccountModel
 from goduploader.model import Artwork as ArtworkModel
 from goduploader.model import Tag as TagModel
-from graphene import relay
-from graphene.types.objecttype import ObjectType
-from graphene_sqlalchemy import SQLAlchemyConnectionField
+from strawberry import relay
 
-from goduploader.graphql.type.artwork_rating_enum import (
-    ArtworkRatingEnum as ArtworkRatingEnumType,
-)
+AccountSortEnum = create_sort_enum(AccountModel)
+ArtworkSortEnum = create_sort_enum(ArtworkModel, exclude=["rating"])
+TagSortEnum = create_sort_enum(TagModel)
 
 
-class SlackChannel(ObjectType):
-    id = graphene.NonNull(graphene.String)
-    name = graphene.NonNull(graphene.String)
+@strawberry.type
+class SlackChannel:
+    id: str
+    name: str
 
 
-class Query(ObjectType):
-    node = relay.Node.Field()
+@strawberry.type
+class Query:
+    @strawberry.field
+    def node(
+        self,
+        info: strawberry.Info,
+        id: Annotated[
+            strawberry.ID, strawberry.argument(description="The ID of the object")
+        ],
+    ) -> Optional[relay.Node]:
+        return get_node(info, id)
 
-    nodes = graphene.Field(
-        graphene.NonNull(graphene.List(relay.Node)),
-        ids=graphene.List(
-            graphene.NonNull(graphene.ID),
-            required=True,
-            description="The IDs of the object",
-        ),
-    )
-
-    def resolve_nodes(root, info, **args):
-        ids = args["ids"]
+    @strawberry.field
+    def nodes(
+        self,
+        info: strawberry.Info,
+        ids: Annotated[
+            List[strawberry.ID],
+            strawberry.argument(description="The IDs of the object"),
+        ],
+    ) -> List[Optional[relay.Node]]:
         # TODO: N+1クエリ
-        return [graphene.relay.Node.node_resolver(None, root, info, id) for id in ids]
+        return [get_node(info, id) for id in ids]
 
-    accounts = SQLAlchemyConnectionField(Account.connection)
+    @relay.connection(Optional[relay.ListConnection[Account]])
+    def accounts(
+        self, sort: Optional[List[Optional[AccountSortEnum]]] = [AccountSortEnum.ID_ASC]
+    ) -> Iterable[Account]:
+        return apply_sort(session.query(AccountModel), AccountModel, sort)
 
-    artworks = SQLAlchemyConnectionField(
-        Artwork.connection,
-        rating=graphene.List(
-            graphene.NonNull(ArtworkRatingEnumType),
-            description="取得する作品の年齢制限。複数指定できる。空リストは指定できない",
-        ),
-    )
+    @relay.connection(Optional[relay.ListConnection[Artwork]])
+    def artworks(
+        self,
+        rating: Annotated[
+            Optional[List[ArtworkRatingEnum]],
+            strawberry.argument(
+                description="取得する作品の年齢制限。複数指定できる。空リストは指定できない"
+            ),
+        ] = None,
+        sort: Optional[List[Optional[ArtworkSortEnum]]] = [ArtworkSortEnum.ID_ASC],
+    ) -> Iterable[Artwork]:
+        query = apply_sort(session.query(ArtworkModel), ArtworkModel, sort)
+        if rating:
+            query = query.filter(ArtworkModel.rating.in_(rating))
 
-    def resolve_artworks(root, info, **args):
-        artwork_query = SQLAlchemyConnectionField.get_query(ArtworkModel, info, **args)
-        artworks = artwork_query
+        return query
 
-        if args.get("rating"):
-            rating: List[ArtworkRatingEnum] = args["rating"]
-            artworks = artworks.filter(ArtworkModel.rating.in_(rating))
+    @strawberry.field(description="for compatibility")
+    def artwork_by_folder_id(self, folder_id: int) -> Optional[Artwork]:
+        return session.query(ArtworkModel).filter_by(id=folder_id).first()
 
-        return artworks
-
-    artwork_by_folder_id = graphene.Field(
-        Artwork, description="for compatibility", folder_id=graphene.Int(required=True)
-    )
-
-    def resolve_artwork_by_folder_id(root, info, **args):
-        return Artwork.get_query(info).filter_by(id=args["folder_id"]).first()
-
-    viewer = graphene.Field(Account)
-
-    def resolve_viewer(root, info):
+    @strawberry.field
+    def viewer(self, info: strawberry.Info) -> Optional[Account]:
         return info.context.user
 
-    account_by_kmcid = graphene.Field(Account, kmcid=graphene.String(required=True))
+    @strawberry.field
+    def account_by_kmcid(self, kmcid: str) -> Optional[Account]:
+        return session.query(AccountModel).filter_by(kmcid=kmcid).first()
 
-    def resolve_account_by_kmcid(root, info, **args):
-        return Account.get_query(info).filter_by(kmcid=args["kmcid"]).first()
+    @relay.connection(Optional[relay.ListConnection[Account]])
+    def active_accounts(
+        self, sort: Optional[List[Optional[AccountSortEnum]]] = [AccountSortEnum.ID_ASC]
+    ) -> Iterable[Account]:
+        query = apply_sort(session.query(AccountModel), AccountModel, sort)
+        return query.filter(AccountModel.artworks_count > 0)
 
-    active_accounts = SQLAlchemyConnectionField(Account.connection)
-
-    def resolve_active_accounts(root, info, **args):
-        account_query = SQLAlchemyConnectionField.get_query(AccountModel, info, **args)
-        accounts = account_query.filter(AccountModel.artworks_count > 0)
-        return accounts
-
-    tag_by_name = graphene.Field(Tag, name=graphene.String(required=True))
-
-    def resolve_tag_by_name(root, info, **args):
+    @strawberry.field
+    def tag_by_name(self, name: str) -> Optional[Tag]:
         return (
-            Tag.get_query(info)
-            .filter_by(canonical_name=TagModel.canonicalize(args["name"]))
+            session.query(TagModel)
+            .filter_by(canonical_name=TagModel.canonicalize(name))
             .first()
         )
 
-    tagged_artworks = SQLAlchemyConnectionField(
-        Artwork.connection, tag=graphene.String(required=True)
-    )
+    @relay.connection(Optional[relay.ListConnection[Artwork]])
+    def tagged_artworks(
+        self,
+        tag: str,
+        sort: Optional[List[Optional[ArtworkSortEnum]]] = [ArtworkSortEnum.ID_ASC],
+    ) -> Iterable[Artwork]:
+        query = apply_sort(session.query(ArtworkModel), ArtworkModel, sort)
+        return query.join(ArtworkModel.tags).filter(TagModel.name == tag)
 
-    def resolve_tagged_artworks(root, info, **args):
-        artwork_query = SQLAlchemyConnectionField.get_query(ArtworkModel, info, **args)
-        artworks = artwork_query.join(ArtworkModel.tags, isouter=True).filter(
-            TagModel.name.in_([args.get("tag")])
-        )
+    @relay.connection(Optional[relay.ListConnection[Tag]])
+    def all_tags(
+        self, sort: Optional[List[Optional[TagSortEnum]]] = [TagSortEnum.ID_ASC]
+    ) -> Iterable[Tag]:
+        query = apply_sort(session.query(TagModel), TagModel, sort)
+        return query.filter(TagModel.artworks_count > 0)
 
-        return artworks
-
-    all_tags = SQLAlchemyConnectionField(Tag.connection)
-
-    def resolve_all_tags(root, info, **args):
-        tag_query = SQLAlchemyConnectionField.get_query(TagModel, info, **args)
-        tags = tag_query.filter(TagModel.artworks_count > 0)
-
-        return tags
-
-    all_slack_channels = graphene.NonNull(graphene.List(SlackChannel))
-
-    def resolve_all_slack_channels(root, info):
-        return get_all_public_channels()
+    @strawberry.field
+    def all_slack_channels(self) -> List[Optional[SlackChannel]]:
+        return [
+            SlackChannel(id=channel["id"], name=channel["name"])
+            for channel in get_all_public_channels()
+        ]

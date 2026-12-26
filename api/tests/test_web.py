@@ -8,7 +8,7 @@ from goduploader.csrf import origin_from_url
 from goduploader.db import session
 from goduploader.model import Comment, Like
 from goduploader.web import app
-from graphene.relay.node import Node
+from strawberry.relay import to_base64
 from tests.util import create_account, create_artwork
 
 # .env.test の BASE_URL (http://localhost:3000/test/) のオリジン
@@ -84,7 +84,7 @@ def _post_like_artwork(headers):
         data=json.dumps(
             {
                 "query": query,
-                "variables": {"artworkId": Node.to_global_id("Artwork", artwork_id)},
+                "variables": {"artworkId": to_base64("Artwork", artwork_id)},
             }
         ),
         headers={"Content-Type": "application/json", **headers},
@@ -248,8 +248,8 @@ def test_replaced_illust_is_reflected_in_later_requests():
     session.add(Comment(account=account, artwork=artwork, text="comment"))
     session.add(Like(account=account, artwork=artwork))
     session.commit()
-    artwork_id = Node.to_global_id("Artwork", artwork.id)
-    illust_id = Node.to_global_id("Illust", artwork.illusts[0].id)
+    artwork_id = to_base64("Artwork", artwork.id)
+    illust_id = to_base64("Illust", artwork.illusts[0].id)
     old_filename = artwork.illusts[0].filename
 
     client = app.test_client()

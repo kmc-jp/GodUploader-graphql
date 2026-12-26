@@ -1,6 +1,6 @@
 from goduploader.db import session
 from goduploader.model import Tag
-from graphene.relay.node import Node
+from strawberry.relay import to_base64
 from tests.util import create_tag, mock_context
 
 UPDATE_TAG_QUERY = """
@@ -28,11 +28,11 @@ def test_update_tag(client):
 
     result = client.execute(
         UPDATE_TAG_QUERY,
-        variable_values={
-            "id": Node.to_global_id("Tag", tag.id),
+        variables={
+            "id": to_base64("Tag", tag.id),
             "name": "VTuber",
         },
-        context_value=mock_context(),
+        context=mock_context(),
     )
     assert "data" in result
     assert "errors" not in result
@@ -48,11 +48,11 @@ def test_update_tag_change_canonical_name(client):
 
     result = client.execute(
         UPDATE_TAG_QUERY,
-        variable_values={
-            "id": Node.to_global_id("Tag", tag.id),
+        variables={
+            "id": to_base64("Tag", tag.id),
             "name": "バーチャルYouTuber",
         },
-        context_value=mock_context(),
+        context=mock_context(),
     )
     assert "data" in result
     assert "errors" not in result
@@ -70,11 +70,11 @@ def test_update_tag_duplicate_name(client):
 
     result = client.execute(
         UPDATE_TAG_QUERY,
-        variable_values={
-            "id": Node.to_global_id("Tag", tag.id),
+        variables={
+            "id": to_base64("Tag", tag.id),
             "name": "バーチャルYouTuber",
         },
-        context_value=mock_context(),
+        context=mock_context(),
     )
 
     assert "errors" in result
@@ -92,11 +92,11 @@ def test_update_tag_freezed(client):
 
     result = client.execute(
         UPDATE_TAG_QUERY,
-        variable_values={
-            "id": Node.to_global_id("Tag", tag.id),
+        variables={
+            "id": to_base64("Tag", tag.id),
             "name": "SUPER_R-18",
         },
-        context_value=mock_context(),
+        context=mock_context(),
     )
 
     assert "errors" in result

@@ -7,16 +7,9 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  /**
-   * The `DateTime` scalar type represents a DateTime
-   * value as specified by
-   * [iso8601](https://en.wikipedia.org/wiki/ISO_8601).
-   */
+  /** Date with time (isoformat) */
   DateTime: { input: unknown; output: unknown; }
-  /**
-   * Create scalar that ignores normal serialization/deserialization, since
-   * that will be handled by the multipart request spec
-   */
+  /** Represents a file upload. */
   Upload: { input: unknown; output: unknown; }
 };
 
@@ -26,7 +19,7 @@ export type Account = Node & {
   artworksCount: Scalars['Int']['output'];
   comments: Maybe<CommentConnection>;
   createdAt: Scalars['DateTime']['output'];
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id: Scalars['ID']['output'];
   /** ログインユーザーかどうか */
   isYou: Scalars['Boolean']['output'];
@@ -39,46 +32,46 @@ export type Account = Node & {
 
 
 export type AccountArtworksArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
 export type AccountCommentsArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
 export type AccountLikesArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
 };
 
+/** A connection to a list of items. */
 export type AccountConnection = {
   __typename?: 'AccountConnection';
-  /** Contains the nodes in this connection. */
-  edges: Array<Maybe<AccountEdge>>;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges: Array<AccountEdge>;
+  /** Pagination data for this connection */
   pageInfo: PageInfo;
 };
 
-/** A Relay edge containing a `Account` and its cursor. */
+/** An edge in a connection. */
 export type AccountEdge = {
   __typename?: 'AccountEdge';
   /** A cursor for use in pagination */
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
-  node: Maybe<Account>;
+  node: Account;
 };
 
-/** An enumeration. */
 export type AccountSortEnum =
   | 'ARTWORKS_COUNT_ASC'
   | 'ARTWORKS_COUNT_DESC'
@@ -104,7 +97,7 @@ export type Artwork = Node & {
   createdAt: Scalars['DateTime']['output'];
   /** 作品の情報を編集できるかどうかを返す */
   editable: Scalars['Boolean']['output'];
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id: Scalars['ID']['output'];
   illusts: Maybe<IllustConnection>;
   likes: Maybe<LikeConnection>;
@@ -122,51 +115,52 @@ export type Artwork = Node & {
 
 
 export type ArtworkCommentsArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
 export type ArtworkIllustsArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
 export type ArtworkLikesArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
 export type ArtworkTagsArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
 };
 
+/** A connection to a list of items. */
 export type ArtworkConnection = {
   __typename?: 'ArtworkConnection';
-  /** Contains the nodes in this connection. */
-  edges: Array<Maybe<ArtworkEdge>>;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges: Array<ArtworkEdge>;
+  /** Pagination data for this connection */
   pageInfo: PageInfo;
 };
 
-/** A Relay edge containing a `Artwork` and its cursor. */
+/** An edge in a connection. */
 export type ArtworkEdge = {
   __typename?: 'ArtworkEdge';
   /** A cursor for use in pagination */
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
-  node: Maybe<Artwork>;
+  node: Artwork;
 };
 
 /** 作品の年齢制限 (全年齢/R-18/R-18G) を表すenum */
@@ -175,7 +169,6 @@ export type ArtworkRatingEnum =
   | 'r_18g'
   | 'safe';
 
-/** An enumeration. */
 export type ArtworkSortEnum =
   | 'ACCOUNT_ID_ASC'
   | 'ACCOUNT_ID_DESC'
@@ -197,27 +190,28 @@ export type Comment = Node & {
   artwork: Maybe<Artwork>;
   artworkId: Scalars['Int']['output'];
   createdAt: Scalars['DateTime']['output'];
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id: Scalars['ID']['output'];
   text: Scalars['String']['output'];
   updatedAt: Scalars['DateTime']['output'];
 };
 
+/** A connection to a list of items. */
 export type CommentConnection = {
   __typename?: 'CommentConnection';
-  /** Contains the nodes in this connection. */
-  edges: Array<Maybe<CommentEdge>>;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges: Array<CommentEdge>;
+  /** Pagination data for this connection */
   pageInfo: PageInfo;
 };
 
-/** A Relay edge containing a `Comment` and its cursor. */
+/** An edge in a connection. */
 export type CommentEdge = {
   __typename?: 'CommentEdge';
   /** A cursor for use in pagination */
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
-  node: Maybe<Comment>;
+  node: Comment;
 };
 
 export type CreateCommentInput = {
@@ -252,7 +246,7 @@ export type Illust = Node & {
   artworkId: Scalars['Int']['output'];
   createdAt: Scalars['DateTime']['output'];
   filename: Scalars['String']['output'];
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id: Scalars['ID']['output'];
   imageUrl: Scalars['String']['output'];
   thumbnailUrl: Scalars['String']['output'];
@@ -260,21 +254,22 @@ export type Illust = Node & {
   webpUrl: Scalars['String']['output'];
 };
 
+/** A connection to a list of items. */
 export type IllustConnection = {
   __typename?: 'IllustConnection';
-  /** Contains the nodes in this connection. */
-  edges: Array<Maybe<IllustEdge>>;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges: Array<IllustEdge>;
+  /** Pagination data for this connection */
   pageInfo: PageInfo;
 };
 
-/** A Relay edge containing a `Illust` and its cursor. */
+/** An edge in a connection. */
 export type IllustEdge = {
   __typename?: 'IllustEdge';
   /** A cursor for use in pagination */
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
-  node: Maybe<Illust>;
+  node: Illust;
 };
 
 export type IllustReplacementInput = {
@@ -291,7 +286,7 @@ export type Like = Node & {
   artwork: Maybe<Artwork>;
   artworkId: Scalars['Int']['output'];
   createdAt: Scalars['DateTime']['output'];
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id: Scalars['ID']['output'];
   updatedAt: Scalars['DateTime']['output'];
 };
@@ -308,21 +303,22 @@ export type LikeArtworkPayload = {
   like: Maybe<Like>;
 };
 
+/** A connection to a list of items. */
 export type LikeConnection = {
   __typename?: 'LikeConnection';
-  /** Contains the nodes in this connection. */
-  edges: Array<Maybe<LikeEdge>>;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges: Array<LikeEdge>;
+  /** Pagination data for this connection */
   pageInfo: PageInfo;
 };
 
-/** A Relay edge containing a `Like` and its cursor. */
+/** An edge in a connection. */
 export type LikeEdge = {
   __typename?: 'LikeEdge';
   /** A cursor for use in pagination */
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
-  node: Maybe<Like>;
+  node: Like;
 };
 
 export type Mutation = {
@@ -378,13 +374,13 @@ export type MutationUploadArtworkArgs = {
   input: UploadArtworkInput;
 };
 
-/** An object with an ID */
+/** An object with a Globally Unique ID */
 export type Node = {
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id: Scalars['ID']['output'];
 };
 
-/** The Relay compliant `PageInfo` type, containing data necessary to paginate this connection. */
+/** Information to aid in pagination. */
 export type PageInfo = {
   __typename?: 'PageInfo';
   /** When paginating forwards, the cursor to continue. */
@@ -421,29 +417,29 @@ export type QueryAccountByKmcidArgs = {
 
 
 export type QueryAccountsArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
-  sort: InputMaybe<Array<InputMaybe<AccountSortEnum>>>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  sort?: InputMaybe<Array<InputMaybe<AccountSortEnum>>>;
 };
 
 
 export type QueryActiveAccountsArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
-  sort: InputMaybe<Array<InputMaybe<AccountSortEnum>>>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  sort?: InputMaybe<Array<InputMaybe<AccountSortEnum>>>;
 };
 
 
 export type QueryAllTagsArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
-  sort: InputMaybe<Array<InputMaybe<TagSortEnum>>>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  sort?: InputMaybe<Array<InputMaybe<TagSortEnum>>>;
 };
 
 
@@ -453,12 +449,12 @@ export type QueryArtworkByFolderIdArgs = {
 
 
 export type QueryArtworksArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
-  rating: InputMaybe<Array<ArtworkRatingEnum>>;
-  sort: InputMaybe<Array<InputMaybe<ArtworkSortEnum>>>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  rating?: InputMaybe<Array<ArtworkRatingEnum>>;
+  sort?: InputMaybe<Array<InputMaybe<ArtworkSortEnum>>>;
 };
 
 
@@ -478,11 +474,11 @@ export type QueryTagByNameArgs = {
 
 
 export type QueryTaggedArtworksArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
-  sort: InputMaybe<Array<InputMaybe<ArtworkSortEnum>>>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  sort?: InputMaybe<Array<InputMaybe<ArtworkSortEnum>>>;
   tag: Scalars['String']['input'];
 };
 
@@ -505,7 +501,7 @@ export type Tag = Node & {
   canonicalName: Scalars['String']['output'];
   createdAt: Scalars['DateTime']['output'];
   editFreezed: Scalars['Boolean']['output'];
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
   updatedAt: Scalars['DateTime']['output'];
@@ -513,30 +509,30 @@ export type Tag = Node & {
 
 
 export type TagArtworksArgs = {
-  after: InputMaybe<Scalars['String']['input']>;
-  before: InputMaybe<Scalars['String']['input']>;
-  first: InputMaybe<Scalars['Int']['input']>;
-  last: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
 };
 
+/** A connection to a list of items. */
 export type TagConnection = {
   __typename?: 'TagConnection';
-  /** Contains the nodes in this connection. */
-  edges: Array<Maybe<TagEdge>>;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges: Array<TagEdge>;
+  /** Pagination data for this connection */
   pageInfo: PageInfo;
 };
 
-/** A Relay edge containing a `Tag` and its cursor. */
+/** An edge in a connection. */
 export type TagEdge = {
   __typename?: 'TagEdge';
   /** A cursor for use in pagination */
   cursor: Scalars['String']['output'];
   /** The item at the end of the edge */
-  node: Maybe<Tag>;
+  node: Tag;
 };
 
-/** An enumeration. */
 export type TagSortEnum =
   | 'ARTWORKS_COUNT_ASC'
   | 'ARTWORKS_COUNT_DESC'
@@ -562,6 +558,7 @@ export type TwitterShareOption = {
 
 export type UpdateAccountInput = {
   clientMutationId: InputMaybe<Scalars['String']['input']>;
+  /** 更新後の表示名 */
   name: Scalars['String']['input'];
 };
 

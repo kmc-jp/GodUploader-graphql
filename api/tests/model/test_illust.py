@@ -1,5 +1,5 @@
 from goduploader.model import Illust
-from graphene.relay.node import Node
+from strawberry.relay import to_base64
 
 
 def test_image_url():

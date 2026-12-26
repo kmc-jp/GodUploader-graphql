@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<5ccacd22a22f51f6e4a950ad4c65d757>>
+ * @generated SignedSource<<f118029368f5c657cd3d96079cfa2438>>
  * @lightSyntaxTransform
  */
 
@@ -20,8 +20,8 @@ export type ArtworkComment_comments$data = {
         } | null | undefined;
         readonly createdAt: string;
         readonly text: string;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
   readonly " $fragmentType": "ArtworkComment_comments";
 };

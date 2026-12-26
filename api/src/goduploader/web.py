@@ -11,7 +11,7 @@ from flask import Flask, request
 from goduploader.csrf import origin_from_url, require_same_origin
 from goduploader.db import session
 from goduploader.graphql.schema import schema
-from graphene_file_upload.flask import FileUploadGraphQLView
+from goduploader.graphql.view import GraphQLView
 
 app = Flask(
     __name__,
@@ -42,10 +42,13 @@ def add_x_revision_header(response: Response):
 app.add_url_rule(
     "/api/graphql",
     view_func=require_same_origin(origin_from_url(app_config.base_url))(
-        FileUploadGraphQLView.as_view(
+        GraphQLView.as_view(
             "graphql",
             schema=schema,
-            graphiql=app.debug,
+            graphql_ide="graphiql" if app.debug else None,
+            allow_queries_via_get=app.debug,
+            # CSRF対策は require_same_origin で行っている
+            multipart_uploads_enabled=True,
         )
     ),
     methods=["GET", "POST"] if app.debug else ["POST"],
