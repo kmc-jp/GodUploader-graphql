@@ -808,7 +808,7 @@ export type OptionalUploadArtworkInput = {
   caption?: UploadArtworkInput['caption'] | undefined;
   /** 投稿したことを共有するSlackチャンネルのID (後方互換性のために残しています。channelIds を優先してください) */
   channelId?: UploadArtworkInput['channelId'] | undefined;
-  /** 投稿したことを共有するSlackチャンネルのIDリスト */
+  /** 投稿したことを共有するSlackチャンネルのIDリスト。重複は取り除かれる。最大10個まで指定できる */
   channelIds?: UploadArtworkInput['channelIds'] | undefined;
   clientMutationId?: UploadArtworkInput['clientMutationId'] | undefined;
   /** アップロードする画像 (GIF/PNG/JPEG形式) */

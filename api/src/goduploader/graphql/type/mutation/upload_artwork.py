@@ -20,6 +20,10 @@ from werkzeug.datastructures import FileStorage
 
 from goduploader.model.tag import has_nsfw_tag
 
+# 一度に共有できるSlackチャンネル数の上限
+# front/src/components/ArtworkInfoForm/SlackChannelInput.tsx の値と揃えること
+MAX_SLACK_CHANNELS = 10
+
 
 class SlackShareOptionEnum(graphene.Enum):
     class Meta:
@@ -47,7 +51,7 @@ class UploadArtwork(graphene.ClientIDMutation):
         rating = ArtworkRatingEnum(description="更新後の年齢制限", required=True)
         share_option = SlackShareOptionEnum(description="作品をSlackにシェアするかどうか")
         channel_id = graphene.String(description="投稿したことを共有するSlackチャンネルのID (後方互換性のために残しています。channel_ids を優先してください)")
-        channel_ids = graphene.List(graphene.String, description="投稿したことを共有するSlackチャンネルのIDリスト")
+        channel_ids = graphene.List(graphene.String, description="投稿したことを共有するSlackチャンネルのIDリスト。重複は取り除かれる。最大10個まで指定できる")
         twitter_share_option = TwitterShareOption(
             description="Twitterへの共有設定。nullのときは共有しない"
         )
@@ -68,6 +72,10 @@ class UploadArtwork(graphene.ClientIDMutation):
         if not files:
             raise Exception("illusts required")
 
+        channel_ids = _unique_channel_ids(input)
+        if len(channel_ids) > MAX_SLACK_CHANNELS:
+            raise Exception(f"同時に共有できるSlackチャンネルは{MAX_SLACK_CHANNELS}個までです")
+
         artwork = ArtworkModel(
             title=input["title"],
             caption=input["caption"],
@@ -77,11 +85,6 @@ class UploadArtwork(graphene.ClientIDMutation):
         session.add(artwork)
 
         share_option = SlackShareOptionEnum.get(input.get("share_option", 0))
-
-        channel_ids = list(input.get("channel_ids") or [])
-        legacy_channel_id = input.get("channel_id")
-        if legacy_channel_id and legacy_channel_id not in channel_ids:
-            channel_ids.append(legacy_channel_id)
 
         for buf in files:
             illust = IllustModel(filename=store_image(*read_image(buf)))
@@ -125,6 +128,12 @@ class UploadArtwork(graphene.ClientIDMutation):
         _share_to_twitter(input, current_user, artwork)
 
         return UploadArtwork(artwork=artwork)
+
+
+def _unique_channel_ids(input) -> List[str]:
+    """共有先のSlackチャンネルIDを、指定された順序を保ったまま重複と空の値を除いて返す"""
+    channel_ids = [*(input.get("channel_ids") or []), input.get("channel_id")]
+    return list(dict.fromkeys(ch_id for ch_id in channel_ids if ch_id))
 
 
 def _share_to_twitter(input, current_user: AccountModel, artwork: ArtworkModel):

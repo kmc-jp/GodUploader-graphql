@@ -6,6 +6,10 @@ import { PreloadedQuery, usePreloadedQuery, useQueryLoader } from "react-relay";
 import { useUploadArtworkContext } from "../../hooks/useUploadArtworkContext";
 import { SlackChannelInputQuery } from "./__generated__/SlackChannelInputQuery.graphql";
 
+// 一度に共有できるSlackチャンネル数の上限
+// api/src/goduploader/graphql/type/mutation/upload_artwork.py の値と揃えること
+const MAX_SLACK_CHANNELS = 10;
+
 const slackChannelInputQuery = graphql`
   query SlackChannelInputQuery {
     allSlackChannels {
@@ -89,9 +93,9 @@ const ChannelRows: React.FC<{
 
   // 空文字（未選択）は除外して、実際に選択済みのチャンネル数を数える
   const realSelectedSet = new Set(slackChannels.filter((id) => id !== ""));
-  const canAddMore = sortedChannels.some(
-    (ch) => ch && !realSelectedSet.has(ch.id),
-  );
+  const canAddMore =
+    slackChannels.length < MAX_SLACK_CHANNELS &&
+    sortedChannels.some((ch) => ch && !realSelectedSet.has(ch.id));
 
   return (
     <>
