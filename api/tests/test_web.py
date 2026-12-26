@@ -4,10 +4,10 @@ from urllib.parse import quote
 import pytest
 from goduploader.csrf import origin_from_url
 from goduploader.db import session
-from goduploader.model import Like
+from goduploader.model import Comment, Like
 from goduploader.web import app
 from graphene.relay.node import Node
-from tests.util import create_artwork
+from tests.util import create_account, create_artwork
 
 # .env.test の BASE_URL (http://localhost:3000/test/) のオリジン
 APP_ORIGIN = "http://localhost:3000"
@@ -165,3 +165,75 @@ def test_origin_from_url(url, origin):
 def test_origin_from_url_invalid(url):
     with pytest.raises(ValueError):
         origin_from_url(url)
+
+
+def _post_graphql(client, kmcid, query, variables):
+    resp = client.post(
+        "/api/graphql",
+        data=json.dumps({"query": query, "variables": variables}),
+        headers={
+            "Content-Type": "application/json",
+            "Origin": APP_ORIGIN,
+            "X-Forwarded-User": kmcid,
+        },
+    )
+    assert resp.status_code == 200
+    assert "errors" not in resp.json
+    return resp.json["data"]
+
+
+def test_updated_account_name_is_reflected_in_later_requests():
+    """同じプロセス・スレッドで処理される後続のリクエストに、変更前の表示名が残らない"""
+    account = create_account(kmcid="foo", name="old name")
+    artwork = create_artwork(account=account)
+    session.add(Comment(account=account, artwork=artwork, text="comment"))
+    session.add(Like(account=account, artwork=artwork))
+    session.commit()
+
+    client = app.test_client()
+    query = """
+    query ($kmcid: String!) {
+        accountByKmcid(kmcid: $kmcid) {
+            name
+            artworks {
+                edges {
+                    node {
+                        account { name }
+                        comments { edges { node { account { name } } } }
+                        likes { edges { node { account { name } } } }
+                    }
+                }
+            }
+        }
+    }
+    """
+
+    def fetch_names():
+        data = _post_graphql(client, "foo", query, {"kmcid": "foo"})["accountByKmcid"]
+        artwork = data["artworks"]["edges"][0]["node"]
+        return {
+            "account": data["name"],
+            "artwork": artwork["account"]["name"],
+            "comment": artwork["comments"]["edges"][0]["node"]["account"]["name"],
+            "like": artwork["likes"]["edges"][0]["node"]["account"]["name"],
+        }
+
+    assert set(fetch_names().values()) == {"old name"}
+
+    _post_graphql(
+        client,
+        "foo",
+        """
+        mutation ($name: String!) {
+            updateAccount(input: { name: $name }) { account { name } }
+        }
+        """,
+        {"name": "new name"},
+    )
+
+    assert fetch_names() == {
+        "account": "new name",
+        "artwork": "new name",
+        "comment": "new name",
+        "like": "new name",
+    }
