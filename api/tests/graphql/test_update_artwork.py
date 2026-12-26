@@ -7,7 +7,7 @@ from goduploader.model import Artwork, Illust, Tag
 from strawberry.relay import to_base64
 from goduploader.model.artwork import ArtworkRatingEnum
 from tests.util import create_account, create_artwork, mock_context
-from werkzeug.datastructures import FileStorage
+from starlette.datastructures import UploadFile
 
 UPDATE_ARTWORK_QUERY = """
 mutation UpdateArtworkTestMutation (
@@ -145,8 +145,8 @@ def replace_illusts(client, account, artwork, replacements):
             "illustReplacements": [
                 {
                     "illustId": to_base64("Illust", illust.id),
-                    "file": FileStorage(
-                        stream=BytesIO((DATA_DIR / source_file).read_bytes()),
+                    "file": UploadFile(
+                        file=BytesIO((DATA_DIR / source_file).read_bytes()),
                         filename=source_file,
                     ),
                 }

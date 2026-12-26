@@ -1,13 +1,15 @@
 import json
-from io import BytesIO
+import threading
 from pathlib import Path
 from urllib.parse import quote
 
 import pytest
+from fastapi.testclient import TestClient
 from goduploader.csrf import origin_from_url
 from goduploader.db import session
-from goduploader.model import Comment, Like
+from goduploader.model import Account, Comment, Like
 from goduploader.web import app
+from starlette.websockets import WebSocketDisconnect
 from strawberry.relay import to_base64
 from tests.util import create_account, create_artwork
 
@@ -16,7 +18,7 @@ APP_ORIGIN = "http://localhost:3000"
 
 
 def test_graphql_get_not_allowed_no_content_type():
-    client = app.test_client()
+    client = TestClient(app)
     query = quote(
         """
     {
@@ -28,11 +30,10 @@ def test_graphql_get_not_allowed_no_content_type():
     )
     resp = client.get(f"/api/graphql?query={query}")
     assert resp.status_code == 405, "Can't query with GET request"
-    assert resp.json is None
 
 
 def test_graphql_get_not_allowed_content_type():
-    client = app.test_client()
+    client = TestClient(app)
     query = quote(
         """
     {
@@ -48,11 +49,10 @@ def test_graphql_get_not_allowed_content_type():
     assert (
         resp.status_code == 405
     ), "Can't query with GET request (even if Content-Type header is present)"
-    assert resp.json is None
 
 
 def test_graphql_can_post():
-    client = app.test_client()
+    client = TestClient(app)
     query = """
     {
         viewer {
@@ -62,7 +62,7 @@ def test_graphql_can_post():
     """
     resp = client.post(
         f"/api/graphql",
-        data=json.dumps({"query": query}),
+        content=json.dumps({"query": query}),
         headers={"Content-Type": "application/json", "Origin": APP_ORIGIN},
     )
     assert resp.status_code == 200
@@ -79,9 +79,9 @@ def _post_like_artwork(headers):
         }
     }
     """
-    resp = app.test_client().post(
+    resp = TestClient(app).post(
         "/api/graphql",
-        data=json.dumps(
+        content=json.dumps(
             {
                 "query": query,
                 "variables": {"artworkId": to_base64("Artwork", artwork_id)},
@@ -103,7 +103,7 @@ def _post_like_artwork(headers):
 def test_same_origin_request_accepted(headers):
     resp, likes_count = _post_like_artwork(headers)
     assert resp.status_code == 200
-    assert "errors" not in resp.json
+    assert "errors" not in resp.json()
     assert likes_count == 1
 
 
@@ -128,24 +128,23 @@ def test_same_origin_request_accepted(headers):
 def test_cross_origin_request_rejected(headers):
     resp, likes_count = _post_like_artwork(headers)
     assert resp.status_code == 403
-    assert resp.json["errors"][0]["message"] == "Cross-origin request rejected"
+    assert resp.json()["errors"][0]["message"] == "Cross-origin request rejected"
     assert likes_count == 0
 
 
 @pytest.mark.parametrize("content_type", ["application/json", "multipart/form-data"])
 def test_cross_origin_query_rejected(content_type):
     query = "{ viewer { id } }"
-    data = (
-        json.dumps({"query": query})
+    body = (
+        {"json": {"query": query}}
         if content_type == "application/json"
-        else {"query": query}
+        # filesを渡すと multipart/form-data で送信される
+        else {"files": {"operations": (None, json.dumps({"query": query}))}}
     )
-    resp = app.test_client().post(
-        "/api/graphql",
-        data=data,
-        content_type=content_type,
-        headers={"Sec-Fetch-Site": "cross-site"},
+    resp = TestClient(app).post(
+        "/api/graphql", headers={"Sec-Fetch-Site": "cross-site"}, **body
     )
+    assert resp.request.headers["Content-Type"].startswith(content_type)
     assert resp.status_code == 403
 
 
@@ -172,7 +171,7 @@ def test_origin_from_url_invalid(url):
 def _post_graphql(client, kmcid, query, variables):
     resp = client.post(
         "/api/graphql",
-        data=json.dumps({"query": query, "variables": variables}),
+        content=json.dumps({"query": query, "variables": variables}),
         headers={
             "Content-Type": "application/json",
             "Origin": APP_ORIGIN,
@@ -180,8 +179,8 @@ def _post_graphql(client, kmcid, query, variables):
         },
     )
     assert resp.status_code == 200
-    assert "errors" not in resp.json
-    return resp.json["data"]
+    assert "errors" not in resp.json()
+    return resp.json()["data"]
 
 
 def test_updated_account_name_is_reflected_in_later_requests():
@@ -192,7 +191,7 @@ def test_updated_account_name_is_reflected_in_later_requests():
     session.add(Like(account=account, artwork=artwork))
     session.commit()
 
-    client = app.test_client()
+    client = TestClient(app)
     query = """
     query ($kmcid: String!) {
         accountByKmcid(kmcid: $kmcid) {
@@ -252,7 +251,7 @@ def test_replaced_illust_is_reflected_in_later_requests():
     illust_id = to_base64("Illust", artwork.illusts[0].id)
     old_filename = artwork.illusts[0].filename
 
-    client = app.test_client()
+    client = TestClient(app)
     query = """
     query ($id: ID!) {
         node(id: $id) {
@@ -303,13 +302,12 @@ def test_replaced_illust_is_reflected_in_later_requests():
         data={
             "operations": json.dumps(operations),
             "map": json.dumps({"0": ["variables.input.illustReplacements.0.file"]}),
-            "0": (BytesIO(image.read_bytes()), "me.png"),
         },
-        content_type="multipart/form-data",
+        files={"0": ("me.png", image.read_bytes())},
         headers={"Origin": APP_ORIGIN, "X-Forwarded-User": "foo"},
     )
-    assert "errors" not in resp.json
-    new_filename = resp.json["data"]["updateArtwork"]["artwork"]["topIllust"][
+    assert "errors" not in resp.json()
+    new_filename = resp.json()["data"]["updateArtwork"]["artwork"]["topIllust"][
         "filename"
     ]
     assert new_filename != old_filename
@@ -320,3 +318,67 @@ def test_replaced_illust_is_reflected_in_later_requests():
         "comment": new_filename,
         "like": new_filename,
     }
+
+
+def test_ping():
+    resp = TestClient(app).get("/api/ping")
+    assert resp.status_code == 200
+    assert resp.json() == {"ok": True}
+    assert resp.headers["X-Revision"].isdigit()
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_api_docs_are_not_exposed(path):
+    assert TestClient(app).get(path).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "headers", [{"Origin": APP_ORIGIN}, {"Sec-Fetch-Site": "cross-site"}]
+)
+def test_graphql_over_websocket_is_rejected(headers):
+    with pytest.raises((WebSocketDisconnect, RuntimeError)):
+        with TestClient(app).websocket_connect(
+            "/api/graphql", subprotocols=["graphql-transport-ws"], headers=headers
+        ) as ws:
+            ws.receive_json()
+
+
+def test_user_is_created_from_forwarded_user_header():
+    data = _post_graphql(TestClient(app), "new_user", "{ viewer { kmcid } }", {})
+    assert data == {"viewer": {"kmcid": "new_user"}}
+    assert session.query(Account).filter_by(kmcid="new_user").count() == 1
+
+
+def test_requests_are_processed_concurrently_with_separate_sessions(monkeypatch):
+    """時間のかかるリクエストの処理中も他のリクエストを処理でき、DBのセッションは共有されない"""
+    # 両方のリクエストが同時に処理中にならなければ、タイムアウトして例外が発生する
+    barrier = threading.Barrier(2, timeout=10)
+    sessions = {}
+    find_or_create_by_kmcid = Account.find_or_create_by_kmcid
+
+    def wait_for_other_request(kmcid):
+        account = find_or_create_by_kmcid(kmcid)
+        sessions[kmcid] = session()
+        barrier.wait()
+        return account
+
+    for kmcid in ("foo", "bar"):
+        create_account(kmcid=kmcid)
+    monkeypatch.setattr(Account, "find_or_create_by_kmcid", wait_for_other_request)
+
+    results = {}
+
+    # 1つのイベントループで2つのリクエストを処理するよう、同じTestClientのポータルを使う
+    with TestClient(app) as client:
+
+        def request(kmcid):
+            results[kmcid] = _post_graphql(client, kmcid, "{ viewer { kmcid } }", {})
+
+        threads = [threading.Thread(target=request, args=(k,)) for k in ("foo", "bar")]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+    assert results == {k: {"viewer": {"kmcid": k}} for k in ("foo", "bar")}
+    assert sessions["foo"] is not sessions["bar"]

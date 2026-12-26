@@ -5,12 +5,12 @@ from typing import Tuple
 from goduploader.image.thumbnail import generate_thumbnail
 from goduploader.image.webp import generate_webp
 from goduploader.model.illust import Illust
-from werkzeug.datastructures import FileStorage
+from starlette.datastructures import UploadFile
 
 
-def read_image(file: FileStorage) -> Tuple[bytes, str]:
+def read_image(file: UploadFile) -> Tuple[bytes, str]:
     """アップロードされた画像の内容と形式を返す。対応していない形式の場合は例外を投げる"""
-    content = file.stream.read()
+    content = file.file.read()
     ext = imghdr.what(file.filename, content)
     if ext not in {"gif", "png", "jpeg"}:
         raise Exception(

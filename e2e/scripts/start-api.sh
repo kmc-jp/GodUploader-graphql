@@ -58,4 +58,4 @@ PY
 poetry run python script/prepare_unknown_user.py > /dev/null
 poetry run python script/freeze_edit_for_tegaki_du.py > /dev/null
 
-exec poetry run flask --app goduploader.web run --host 127.0.0.1 --port "$API_PORT"
+exec poetry run uvicorn goduploader.web:app --host 127.0.0.1 --port "$API_PORT"

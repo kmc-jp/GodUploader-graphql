@@ -88,10 +88,11 @@ updates:
         patterns:
           - "strawberry-*"
           - "sqlalchemy"
-      flask:
+      fastapi:
         patterns:
-          - "flask"
-          - "flask-*"
+          - "fastapi"
+          - "starlette"
+          - "uvicorn"
       pytest:
         patterns:
           - "pytest"

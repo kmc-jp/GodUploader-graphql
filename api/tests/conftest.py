@@ -2,6 +2,11 @@ import os
 import tempfile
 from pathlib import Path
 
+# APIサーバーはリクエストを別のスレッドで処理する。SQLiteのインメモリDBはスレッドごとに
+# 別のDBになってしまうので、ファイルに保存する。DBに接続する前に設定しておく必要がある
+_db_dir = tempfile.TemporaryDirectory(prefix="goduploader-test-db-")
+os.environ["DB_URL"] = f"sqlite:///{_db_dir.name}/test.db"
+
 import pytest
 from goduploader.config import app_config
 from goduploader.db import engine, session

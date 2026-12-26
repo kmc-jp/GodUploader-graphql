@@ -1,13 +1,16 @@
 """他のサイトのページからAPIにリクエストを送信される攻撃 (CSRF) への対策"""
 
-from functools import wraps
 from urllib.parse import urlsplit
 
-from flask import request
-from flask.wrappers import Request
+from starlette.requests import HTTPConnection
 
 DEFAULT_PORTS = {"http": 80, "https": 443}
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+class CrossOriginRequestError(Exception):
+    def __init__(self):
+        super().__init__("Cross-origin request rejected")
 
 
 def origin_from_url(url: str) -> str:
@@ -22,7 +25,7 @@ def origin_from_url(url: str) -> str:
     return f"{parts.scheme}://{host}:{parts.port}"
 
 
-def is_same_origin_request(req: Request, app_origin: str) -> bool:
+def is_same_origin_request(req: HTTPConnection, app_origin: str) -> bool:
     # ブラウザが付与するヘッダで、ページのJavaScriptからは変更できない
     # same-site (別のサブドメイン) からのリクエストも許可しない
     site = req.headers.get("Sec-Fetch-Site")
@@ -34,17 +37,13 @@ def is_same_origin_request(req: Request, app_origin: str) -> bool:
 
 
 def require_same_origin(app_origin: str):
-    """同一オリジンからのリクエストでなければ、viewを実行せずに403を返すデコレータ"""
+    """同一オリジンからのリクエストでなければ CrossOriginRequestError を投げる依存性を返す"""
 
-    def decorator(view):
-        @wraps(view)
-        def wrapper(*args, **kwargs):
-            if request.method not in SAFE_METHODS and not is_same_origin_request(
-                request, app_origin
-            ):
-                return {"errors": [{"message": "Cross-origin request rejected"}]}, 403
-            return view(*args, **kwargs)
+    # HTTPConnectionで受け取ることで、WebSocketの接続要求も検証の対象にする
+    async def dependency(connection: HTTPConnection) -> None:
+        if connection.scope.get(
+            "method"
+        ) not in SAFE_METHODS and not is_same_origin_request(connection, app_origin):
+            raise CrossOriginRequestError()
 
-        return wrapper
-
-    return decorator
+    return dependency
