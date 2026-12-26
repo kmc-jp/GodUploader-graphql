@@ -7,7 +7,7 @@ authors = ["utgwkk <utagawakiki@gmail.com>"]
 [tool.poetry.dependencies]
 python = "^3.14"
 fastapi = ">=0.168.5,<1.0.0"
-SQLAlchemy = "^1.4.14"
+SQLAlchemy = ">=1.4.14,<3.0.0"
 strawberry-graphql = {version = ">=0.350.0,<1.0.0", extras = ["fastapi"]}
 strawberry-sqlalchemy-mapper = ">=0.9.0,<1.0.0"
 python-gyazo = "^2.1.0"
