@@ -74,7 +74,7 @@
     "@types/relay-test-utils": "^19.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "babel-plugin-relay": "^21.0.1",
-    "glob": "^14.0.6",
+    "glob": "^15.0.9",
     "graphql": "^17.1.0",
     "happy-dom": "^21.0.4",
     "msw": "^3.0.13",
