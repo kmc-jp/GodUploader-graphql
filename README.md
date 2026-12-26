@@ -123,7 +123,7 @@ $ go test ./...
 
 hatsuneで ~passenger/GodUploader-graphql/front/scripts/deploy.sh を実行すると、GitHub Actionsでビルドされた最新の成果物がデプロイされます。
 
-deploy.shの引数としてrun IDを渡すと、当該runの成果物を使ってデプロイを行うため、ロールバックなどに使えます。
+deploy.shの引数としてrun IDを渡すと、当該runの成果物を使ってデプロイを行うため、ロールバックなどに使えます。指定できるのは、このリポジトリのmainブランチで成功したFrontワークフローのrunだけです。
 
 deploy.shはGitHub APIへのアクセスに必要なトークンを [OAuth2 Device Flow](https://docs.github.com/ja/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#device-flow) で取得します。スクリプトを実行すると認証用のURLとコードが表示されるので、ブラウザでURLを開いてコードを入力し、GitHubアカウントでアプリを認証してください。認証完了後にEnterキーを押すとデプロイが続行されます。
 
