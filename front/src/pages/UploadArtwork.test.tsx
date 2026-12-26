@@ -392,5 +392,31 @@ describe("UploadArtwork", () => {
         });
       });
     });
+
+    it("Slack チャンネルは10個まで追加できる", async () => {
+      const { environment, channels } = renderUploadArtwork(
+        Array.from({ length: 12 }, (_, i) => ({
+          id: i === 0 ? "C039TN7Q1" : `C${i}`,
+          name: `channel${i}`,
+        })),
+      );
+      await setupForm();
+      resolveSlackChannels(environment, channels);
+
+      await userEvent.click(
+        screen.getByRole("checkbox", { name: /Slackに通知する/ }),
+      );
+
+      const addButton = await screen.findByRole("button", {
+        name: "チャンネルを追加",
+      });
+      for (let i = 1; i < 10; i++) {
+        expect(addButton).toBeEnabled();
+        await userEvent.click(addButton);
+      }
+
+      expect(document.querySelectorAll("select")).toHaveLength(10);
+      expect(addButton).toBeDisabled();
+    });
   });
 });

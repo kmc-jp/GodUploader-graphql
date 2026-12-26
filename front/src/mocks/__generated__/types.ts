@@ -612,7 +612,7 @@ export type UploadArtworkInput = {
   caption: Scalars['String']['input'];
   /** 投稿したことを共有するSlackチャンネルのID (後方互換性のために残しています。channelIds を優先してください) */
   channelId: InputMaybe<Scalars['String']['input']>;
-  /** 投稿したことを共有するSlackチャンネルのIDリスト */
+  /** 投稿したことを共有するSlackチャンネルのIDリスト。重複は取り除かれる。最大10個まで指定できる */
   channelIds: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
   clientMutationId: InputMaybe<Scalars['String']['input']>;
   /** アップロードする画像 (GIF/PNG/JPEG形式) */

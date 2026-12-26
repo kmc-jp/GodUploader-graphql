@@ -305,6 +305,77 @@ def test_upload_artwork_share_option_share_to_slack_channel_id_dedup(client):
     assert len(post_message_requests) == 2
 
 
+def _upload_with_channels(client, account, **channels):
+    upload_src = Path(__file__).parent.parent / "data" / "me.png"
+
+    return client.execute(
+        UPLOAD_ARTWORK_QUERY,
+        variable_values={
+            "files": [
+                FileStorage(
+                    stream=open(upload_src, "rb"),
+                    filename="me.png",
+                    content_type="image/png",
+                )
+            ],
+            "title": "title",
+            "caption": "caption",
+            "tags": ["tag"],
+            "rating": "safe",
+            "shareOption": "SHARE_TO_SLACK",
+            **channels,
+        },
+        context_value=mock_context(kmcid=account.kmcid),
+    )
+
+
+def _count_post_message_requests():
+    return len([
+        req for req in httpretty.latest_requests
+        if req.headers['host'] == "www.slack.com" and req.path == "/api/chat.postMessage"
+    ])
+
+
+def test_upload_artwork_share_to_slack_dedup_channel_ids(client):
+    account = create_account()
+
+    # 重複を除いた個数で上限を判定するので、11個以上指定してもエラーにならない
+    result = _upload_with_channels(
+        client,
+        account,
+        channelIds=["C0000000001", "C0000000002"] * 10 + ["", None],
+    )
+    assert "errors" not in result
+    assert _count_post_message_requests() == 2
+
+
+def test_upload_artwork_share_to_slack_max_channels(client):
+    account = create_account()
+
+    result = _upload_with_channels(
+        client, account, channelIds=[f"C{i:010}" for i in range(10)]
+    )
+    assert "errors" not in result
+    assert _count_post_message_requests() == 10
+
+
+@pytest.mark.parametrize(
+    "channels",
+    [
+        {"channelIds": [f"C{i:010}" for i in range(11)]},
+        {"channelIds": [f"C{i:010}" for i in range(10)], "channelId": "C9999999999"},
+    ],
+)
+def test_upload_artwork_share_to_slack_too_many_channels(client, channels):
+    account = create_account()
+
+    result = _upload_with_channels(client, account, **channels)
+    assert result["errors"][0]["message"] == "同時に共有できるSlackチャンネルは10個までです"
+
+    assert _count_post_message_requests() == 0
+    assert session.query(Artwork).filter_by(account_id=account.id).count() == 0
+
+
 def test_upload_artwork_twitter_share_option_false(client):
     account = create_account()
     upload_src = Path(__file__).parent.parent / "data" / "me.png"
