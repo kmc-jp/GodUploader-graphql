@@ -1,9 +1,9 @@
-from typing import Annotated, Iterable, List, Optional
+from typing import Annotated, AsyncIterable, List, Optional
 
 import strawberry
-from goduploader.db import session
 from goduploader.external_service.slack import get_all_public_channels
 from goduploader.graphql.node import get_node
+from goduploader.graphql.pagination import SelectNodes
 from goduploader.graphql.sort import apply_sort, create_sort_enum
 from goduploader.graphql.type.account import Account
 from goduploader.graphql.type.artwork import Artwork
@@ -12,6 +12,7 @@ from goduploader.graphql.type.tag import Tag
 from goduploader.model import Account as AccountModel
 from goduploader.model import Artwork as ArtworkModel
 from goduploader.model import Tag as TagModel
+from sqlalchemy import select
 from strawberry import relay
 
 AccountSortEnum = create_sort_enum(AccountModel)
@@ -28,17 +29,18 @@ class SlackChannel:
 @strawberry.type
 class Query:
     @strawberry.field
-    def node(
+    async def node(
         self,
         info: strawberry.Info,
         id: Annotated[
             strawberry.ID, strawberry.argument(description="The ID of the object")
         ],
     ) -> Optional[relay.Node]:
-        return get_node(info, id)
+        async with info.context.db() as session:
+            return await get_node(info, session, id)
 
     @strawberry.field
-    def nodes(
+    async def nodes(
         self,
         info: strawberry.Info,
         ids: Annotated[
@@ -47,17 +49,22 @@ class Query:
         ],
     ) -> List[Optional[relay.Node]]:
         # TODO: N+1クエリ
-        return [get_node(info, id) for id in ids]
+        async with info.context.db() as session:
+            return [await get_node(info, session, id) for id in ids]
 
     @relay.connection(Optional[relay.ListConnection[Account]])
     def accounts(
-        self, sort: Optional[List[Optional[AccountSortEnum]]] = [AccountSortEnum.ID_ASC]
-    ) -> Iterable[Account]:
-        return apply_sort(session.query(AccountModel), AccountModel, sort)
+        self,
+        info: strawberry.Info,
+        sort: Optional[List[Optional[AccountSortEnum]]] = [AccountSortEnum.ID_ASC],
+    ) -> AsyncIterable[Account]:
+        query = apply_sort(select(AccountModel), AccountModel, sort)
+        return SelectNodes(info.context, query)
 
     @relay.connection(Optional[relay.ListConnection[Artwork]])
     def artworks(
         self,
+        info: strawberry.Info,
         rating: Annotated[
             Optional[List[ArtworkRatingEnum]],
             strawberry.argument(
@@ -65,59 +72,71 @@ class Query:
             ),
         ] = None,
         sort: Optional[List[Optional[ArtworkSortEnum]]] = [ArtworkSortEnum.ID_ASC],
-    ) -> Iterable[Artwork]:
-        query = apply_sort(session.query(ArtworkModel), ArtworkModel, sort)
+    ) -> AsyncIterable[Artwork]:
+        query = apply_sort(select(ArtworkModel), ArtworkModel, sort)
         if rating:
             query = query.filter(ArtworkModel.rating.in_(rating))
 
-        return query
+        return SelectNodes(info.context, query)
 
     @strawberry.field(description="for compatibility")
-    def artwork_by_folder_id(self, folder_id: int) -> Optional[Artwork]:
-        return session.query(ArtworkModel).filter_by(id=folder_id).first()
+    async def artwork_by_folder_id(
+        self, info: strawberry.Info, folder_id: int
+    ) -> Optional[Artwork]:
+        async with info.context.db() as session:
+            return await session.get(ArtworkModel, folder_id)
 
     @strawberry.field
     def viewer(self, info: strawberry.Info) -> Optional[Account]:
         return info.context.user
 
     @strawberry.field
-    def account_by_kmcid(self, kmcid: str) -> Optional[Account]:
-        return session.query(AccountModel).filter_by(kmcid=kmcid).first()
+    async def account_by_kmcid(
+        self, info: strawberry.Info, kmcid: str
+    ) -> Optional[Account]:
+        async with info.context.db() as session:
+            return await session.scalar(select(AccountModel).filter_by(kmcid=kmcid))
 
     @relay.connection(Optional[relay.ListConnection[Account]])
     def active_accounts(
-        self, sort: Optional[List[Optional[AccountSortEnum]]] = [AccountSortEnum.ID_ASC]
-    ) -> Iterable[Account]:
-        query = apply_sort(session.query(AccountModel), AccountModel, sort)
-        return query.filter(AccountModel.artworks_count > 0)
+        self,
+        info: strawberry.Info,
+        sort: Optional[List[Optional[AccountSortEnum]]] = [AccountSortEnum.ID_ASC],
+    ) -> AsyncIterable[Account]:
+        query = apply_sort(select(AccountModel), AccountModel, sort)
+        return SelectNodes(info.context, query.filter(AccountModel.artworks_count > 0))
 
     @strawberry.field
-    def tag_by_name(self, name: str) -> Optional[Tag]:
-        return (
-            session.query(TagModel)
-            .filter_by(canonical_name=TagModel.canonicalize(name))
-            .first()
-        )
+    async def tag_by_name(self, info: strawberry.Info, name: str) -> Optional[Tag]:
+        async with info.context.db() as session:
+            return await session.scalar(
+                select(TagModel).filter_by(canonical_name=TagModel.canonicalize(name))
+            )
 
     @relay.connection(Optional[relay.ListConnection[Artwork]])
     def tagged_artworks(
         self,
+        info: strawberry.Info,
         tag: str,
         sort: Optional[List[Optional[ArtworkSortEnum]]] = [ArtworkSortEnum.ID_ASC],
-    ) -> Iterable[Artwork]:
-        query = apply_sort(session.query(ArtworkModel), ArtworkModel, sort)
-        return query.join(ArtworkModel.tags).filter(TagModel.name == tag)
+    ) -> AsyncIterable[Artwork]:
+        query = apply_sort(select(ArtworkModel), ArtworkModel, sort)
+        return SelectNodes(
+            info.context, query.join(ArtworkModel.tags).filter(TagModel.name == tag)
+        )
 
     @relay.connection(Optional[relay.ListConnection[Tag]])
     def all_tags(
-        self, sort: Optional[List[Optional[TagSortEnum]]] = [TagSortEnum.ID_ASC]
-    ) -> Iterable[Tag]:
-        query = apply_sort(session.query(TagModel), TagModel, sort)
-        return query.filter(TagModel.artworks_count > 0)
+        self,
+        info: strawberry.Info,
+        sort: Optional[List[Optional[TagSortEnum]]] = [TagSortEnum.ID_ASC],
+    ) -> AsyncIterable[Tag]:
+        query = apply_sort(select(TagModel), TagModel, sort)
+        return SelectNodes(info.context, query.filter(TagModel.artworks_count > 0))
 
     @strawberry.field
-    def all_slack_channels(self) -> List[Optional[SlackChannel]]:
+    async def all_slack_channels(self) -> List[Optional[SlackChannel]]:
         return [
             SlackChannel(id=channel["id"], name=channel["name"])
-            for channel in get_all_public_channels()
+            for channel in await get_all_public_channels()
         ]

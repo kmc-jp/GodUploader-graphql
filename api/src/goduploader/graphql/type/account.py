@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Annotated, Iterable, Optional
 
 import strawberry
+from goduploader.graphql.dataloader import load_relation
 from goduploader.graphql.mapper import mapper
 from goduploader.model import Account as AccountModel
 from strawberry import relay
@@ -21,16 +22,22 @@ class Account(relay.Node):
     __exclude__ = ["id"]
 
     @relay.connection(Optional[relay.ListConnection[LazyArtwork]])
-    def artworks(root: strawberry.Parent[AccountModel]) -> Iterable[LazyArtwork]:
-        return root.artworks
+    async def artworks(
+        root: strawberry.Parent[AccountModel], info: strawberry.Info
+    ) -> Iterable[LazyArtwork]:
+        return await load_relation(info, root, AccountModel.artworks)
 
     @relay.connection(Optional[relay.ListConnection[LazyComment]])
-    def comments(root: strawberry.Parent[AccountModel]) -> Iterable[LazyComment]:
-        return root.comments
+    async def comments(
+        root: strawberry.Parent[AccountModel], info: strawberry.Info
+    ) -> Iterable[LazyComment]:
+        return await load_relation(info, root, AccountModel.comments)
 
     @relay.connection(Optional[relay.ListConnection[LazyLike]])
-    def likes(root: strawberry.Parent[AccountModel]) -> Iterable[LazyLike]:
-        return root.likes
+    async def likes(
+        root: strawberry.Parent[AccountModel], info: strawberry.Info
+    ) -> Iterable[LazyLike]:
+        return await load_relation(info, root, AccountModel.likes)
 
     @strawberry.field(description="ログインユーザーかどうか")
     def is_you(root: strawberry.Parent[AccountModel], info: strawberry.Info) -> bool:

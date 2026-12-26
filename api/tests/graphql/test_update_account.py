@@ -1,4 +1,4 @@
-from goduploader.db import session
+from tests.db import session
 from goduploader.model import Account
 from tests.util import create_account, mock_context
 

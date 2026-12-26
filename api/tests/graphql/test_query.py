@@ -1,10 +1,7 @@
-from pathlib import Path
-
 import pytest
-from goduploader.db import session
+from tests.db import session
 from goduploader.model import Account
 from goduploader.model.artwork import ArtworkRatingEnum
-from mocket.plugins.httpretty import httpretty
 from strawberry.relay import to_base64
 from tests.util import create_account, create_artwork, create_tag
 
@@ -125,21 +122,7 @@ def test_tagged_artworks(client):
     }
 
 
-def _mock_slack_conversations_list():
-    # https://api.slack.com/methods/conversations.list
-    body = (
-        Path(__file__).parent.parent / "data/httpmock/slack_conversations_list.json"
-    ).read_text()
-    httpretty.register_uri(
-        httpretty.POST,
-        "https://www.slack.com/api/conversations.list",
-        body=body,
-    )
-
-
 def test_all_slack_channels(client):
-    _mock_slack_conversations_list()
-
     query = """
     {
         allSlackChannels {

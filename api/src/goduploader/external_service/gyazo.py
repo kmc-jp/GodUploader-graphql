@@ -1,3 +1,5 @@
+import asyncio
+
 from goduploader.config import app_config
 from gyazo import Api
 
@@ -10,7 +12,14 @@ def _build_client():
     )
 
 
-def upload_image(account_name: str, user_page_url: str, filepath: str):
+async def upload_image(account_name: str, user_page_url: str, filepath: str):
+    # python-gyazoは同期的なAPIしか提供していない
+    return await asyncio.to_thread(
+        _upload_image, account_name, user_page_url, filepath
+    )
+
+
+def _upload_image(account_name: str, user_page_url: str, filepath: str):
     client = _build_client()
     with open(filepath, "rb") as f:
         image = client.upload_image(

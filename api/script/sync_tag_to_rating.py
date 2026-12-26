@@ -1,14 +1,20 @@
 """
 作品のタグ (Artwork.tags) を年齢制限 (Artwork.rating) に反映するスクリプト
 """
+import asyncio
 from typing import List
-from goduploader.db import session
+
+from goduploader.db import Session
 from goduploader.model.artwork import Artwork, ArtworkRatingEnum
 from goduploader.model.tag import Tag
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
-def sync_tag_to_rating():
-    with session.begin():
-        all_artworks = session.query(Artwork).all()
+async def sync_tag_to_rating():
+    async with Session.begin() as session:
+        all_artworks = (
+            await session.scalars(select(Artwork).options(selectinload(Artwork.tags)))
+        ).all()
 
         for artwork in all_artworks:
             artwork: Artwork
@@ -32,4 +38,4 @@ def sync_tag_to_rating():
             artwork.rating = rating
 
 if __name__ == "__main__":
-    sync_tag_to_rating()
+    asyncio.run(sync_tag_to_rating())

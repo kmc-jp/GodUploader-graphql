@@ -1,9 +1,9 @@
+import asyncio
 import logging
-from concurrent.futures import ThreadPoolExecutor
 from typing import List, Optional
 
 import strawberry
-from goduploader.db import session
+from goduploader.db import commit
 from goduploader.external_service.gyazo import upload_image
 from goduploader.external_service.slack import ArtworkSlackInfo, ShareOption, TagSlackInfo
 from goduploader.external_service.slack import share_to_slack
@@ -67,7 +67,7 @@ class UploadArtworkPayload:
     client_mutation_id: Optional[str]
 
 
-def upload_artwork(
+async def upload_artwork(
     info: strawberry.Info, input: UploadArtworkInput
 ) -> Optional[UploadArtworkPayload]:
     current_user: Optional[AccountModel] = info.context.user
@@ -81,56 +81,63 @@ def upload_artwork(
     if len(channel_ids) > MAX_SLACK_CHANNELS:
         raise Exception(f"同時に共有できるSlackチャンネルは{MAX_SLACK_CHANNELS}個までです")
 
-    artwork = ArtworkModel(
-        title=input.title,
-        caption=input.caption,
-        rating=input.rating,
-    )
-    artwork.account = current_user
-    session.add(artwork)
+    async with info.context.db() as session:
+        artwork = ArtworkModel(
+            title=input.title,
+            caption=input.caption,
+            rating=input.rating,
+        )
+        artwork.account = current_user
+        session.add(artwork)
 
-    share_option = input.share_option or ShareOption.NONE
+        share_option = input.share_option or ShareOption.NONE
 
-    for buf in input.files:
-        illust = IllustModel(filename=store_image(*read_image(buf)))
-        session.add(illust)
-        artwork.illusts.append(illust)
+        for buf in input.files:
+            illust = IllustModel(filename=await store_image(*await read_image(buf)))
+            session.add(illust)
+            artwork.illusts.append(illust)
 
-    artwork.update_tag_relation(input.tags)
+        await artwork.update_tag_relation(session, input.tags)
 
-    current_user.artworks_count += 1
+        current_user.artworks_count += 1
 
-    top_illust: IllustModel = artwork.illusts[0]
+        # commitするとリレーションが破棄されるので、共有に使う値を先に取り出しておく
+        image_path = artwork.top_illust.image_path("full")
+        tag_infos = [
+            TagSlackInfo(name=t.name, artworks_url=t.artworks_url) for t in artwork.tags
+        ]
 
-    session.commit()
+        await commit(session)
 
     # 外部サービスへの共有時には Artwork.id に有効な値が設定されている必要があるのでcommit後に共有します
-    image_path = top_illust.image_path("full")
     image_url = None
     if share_option == ShareOption.SHARE_TO_SLACK_WITH_IMAGE:
-        uploaded_image = upload_image(artwork.account.name, artwork.account.user_page_url, image_path)
+        uploaded_image = await upload_image(
+            current_user.name, current_user.user_page_url, image_path
+        )
         image_url = uploaded_image.url
 
     artwork_info = ArtworkSlackInfo(
         title=artwork.title,
         caption=artwork.caption,
         artwork_url=artwork.artwork_url,
-        account_name=artwork.account.name,
-        account_user_page_url=artwork.account.user_page_url,
-        tags=[TagSlackInfo(name=t.name, artworks_url=t.artworks_url) for t in artwork.tags],
+        account_name=current_user.name,
+        account_user_page_url=current_user.user_page_url,
+        tags=tag_infos,
         image_url=image_url,
     )
 
-    def _post_to_channel(ch_id):
+    async def _post_to_channel(ch_id):
         try:
-            share_to_slack(artwork_info, share_option, ch_id)
+            await share_to_slack(artwork_info, share_option, ch_id)
         except Exception as e:
             logging.error(e)
 
-    with ThreadPoolExecutor() as executor:
-        executor.map(_post_to_channel, channel_ids)
+    await asyncio.gather(*(_post_to_channel(ch_id) for ch_id in channel_ids))
 
-    _share_to_twitter(input.twitter_share_option, current_user, artwork)
+    await _share_to_twitter(
+        input.twitter_share_option, current_user, artwork, image_path
+    )
 
     return UploadArtworkPayload(
         artwork=artwork, client_mutation_id=input.client_mutation_id
@@ -142,10 +149,11 @@ def _unique_channel_ids(channel_ids: List[Optional[str]]) -> List[str]:
     return list(dict.fromkeys(ch_id for ch_id in channel_ids if ch_id))
 
 
-def _share_to_twitter(
+async def _share_to_twitter(
     option: Optional[TwitterShareOption],
     current_user: AccountModel,
     artwork: ArtworkModel,
+    image_path: str,
 ):
     if option is None or not option.share:
         return
@@ -159,7 +167,7 @@ def _share_to_twitter(
         artwork.title,
     )
     try:
-        post_tweet(message, artwork.top_illust.image_path("full"))
+        await post_tweet(message, image_path)
     except Exception as e:
         logging.error(e)
 

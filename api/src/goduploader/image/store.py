@@ -1,3 +1,4 @@
+import asyncio
 import imghdr
 import uuid
 from typing import Tuple
@@ -8,9 +9,9 @@ from goduploader.model.illust import Illust
 from starlette.datastructures import UploadFile
 
 
-def read_image(file: UploadFile) -> Tuple[bytes, str]:
+async def read_image(file: UploadFile) -> Tuple[bytes, str]:
     """アップロードされた画像の内容と形式を返す。対応していない形式の場合は例外を投げる"""
-    content = file.file.read()
+    content = await file.read()
     ext = imghdr.what(file.filename, content)
     if ext not in {"gif", "png", "jpeg"}:
         raise Exception(
@@ -19,8 +20,13 @@ def read_image(file: UploadFile) -> Tuple[bytes, str]:
     return content, ext
 
 
-def store_image(content: bytes, ext: str) -> str:
+async def store_image(content: bytes, ext: str) -> str:
     """画像をサムネイル・WebPとともに新しいファイル名で保存し、そのファイル名を返す"""
+    # 画像の変換には時間がかかるので、イベントループを止めないように別のスレッドで行う
+    return await asyncio.to_thread(_store_image, content, ext)
+
+
+def _store_image(content: bytes, ext: str) -> str:
     filename = f"{uuid.uuid4()}.{ext}"
     # パスの組み立てにだけ使う (sessionには追加しない)
     illust = Illust(filename=filename)

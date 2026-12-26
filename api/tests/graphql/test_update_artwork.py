@@ -2,7 +2,7 @@ from io import BytesIO
 from pathlib import Path
 
 from goduploader.config import app_config
-from goduploader.db import session
+from tests.db import session
 from goduploader.model import Artwork, Illust, Tag
 from strawberry.relay import to_base64
 from goduploader.model.artwork import ArtworkRatingEnum
@@ -100,6 +100,26 @@ def test_update_artwork_tag(client):
 
     tag_2 = session.query(Tag).filter_by(name="tag_2").first()
     assert tag_2.artworks_count == 1
+
+
+def test_update_artwork_replace_multiple_tags(client):
+    account = create_account()
+    artwork = create_artwork(account=account, tags=["tag_1", "tag_2", "tag_3"])
+
+    client.execute(
+        UPDATE_ARTWORK_QUERY,
+        variables={
+            "id": to_base64("Artwork", artwork.id),
+            "title": "new title",
+            "caption": "new caption",
+            "tags": ["tag_2", "tag_4"],
+        },
+        context=mock_context(kmcid=account.kmcid),
+    )
+
+    assert sorted(tag.name for tag in artwork.tags) == ["tag_2", "tag_4"]
+    counts = {tag.name: tag.artworks_count for tag in session.query(Tag)}
+    assert counts == {"tag_1": 0, "tag_2": 1, "tag_3": 0, "tag_4": 1}
 
 
 REPLACE_ILLUST_QUERY = """

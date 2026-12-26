@@ -7,7 +7,7 @@ authors = ["utgwkk <utagawakiki@gmail.com>"]
 [tool.poetry.dependencies]
 python = "^3.14"
 fastapi = ">=0.168.5,<1.0.0"
-SQLAlchemy = ">=1.4.14,<3.0.0"
+SQLAlchemy = {version = ">=2.0.38,<3.0.0", extras = ["aiosqlite"]}
 strawberry-graphql = {version = ">=0.350.0,<1.0.0", extras = ["fastapi"]}
 strawberry-sqlalchemy-mapper = ">=0.9.0,<1.0.0"
 python-gyazo = "^2.1.0"
@@ -20,6 +20,7 @@ Pillow = ">=12.1.1,<14.0.0"
 standard-imghdr = "^3.13.0"
 uvicorn = ">=0.58.0,<1.0.0"
 a2wsgi = "^1.10.11"
+aiohttp = "^3.13.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.2"

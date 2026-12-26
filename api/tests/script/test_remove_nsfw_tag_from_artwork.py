@@ -1,4 +1,6 @@
-from goduploader.db import session
+import asyncio
+
+from tests.db import session
 from goduploader.model.artwork import Artwork
 from goduploader.model.tag import Tag
 from script.remove_nsfw_tag_from_artwork import remove_nsfw_tag_from_artwork
@@ -16,7 +18,8 @@ def test_remove_nsfw_tag_from_artwork():
         tags=["aaa", "bbb", "ccc"],
     )
 
-    remove_nsfw_tag_from_artwork()
+    asyncio.run(remove_nsfw_tag_from_artwork())
+    session.expire_all()
 
     after_artworks = session.query(Artwork).order_by(Artwork.id.asc()).all()
 
