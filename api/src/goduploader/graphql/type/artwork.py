@@ -2,7 +2,7 @@ from typing import Optional
 
 import graphene
 from goduploader.db import session
-from goduploader.graphql.dataloader import AccountLoader, IllustLoader
+from goduploader.graphql.dataloader import AccountLoader, get_loader
 from goduploader.graphql.type.account import Account
 from goduploader.graphql.type.illust import Illust
 from goduploader.model.artwork import Account as AccountModel, ArtworkRatingEnum as ArtworkRatingEnumType
@@ -12,9 +12,6 @@ from graphene_sqlalchemy import SQLAlchemyObjectType
 from sqlalchemy.sql.expression import and_, desc
 
 from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
-
-account_loader = AccountLoader()
-illust_loader = IllustLoader()
 
 
 class Artwork(SQLAlchemyObjectType):
@@ -36,7 +33,7 @@ class Artwork(SQLAlchemyObjectType):
     account = graphene.Field(Account)
 
     def resolve_account(root: ArtworkModel, info):
-        return account_loader.load(root.account_id)
+        return get_loader(info, AccountLoader).load(root.account_id)
 
     top_illust = graphene.Field(Illust)
 
