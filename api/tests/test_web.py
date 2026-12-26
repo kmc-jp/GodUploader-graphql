@@ -2,9 +2,15 @@ import json
 from urllib.parse import quote
 
 import pytest
+from goduploader.csrf import origin_from_url
+from goduploader.db import session
+from goduploader.model import Like
 from goduploader.web import app
 from graphene.relay.node import Node
 from tests.util import create_artwork
+
+# .env.test の BASE_URL (http://localhost:3000/test/) のオリジン
+APP_ORIGIN = "http://localhost:3000"
 
 
 def test_graphql_get_not_allowed_no_content_type():
@@ -55,22 +61,13 @@ def test_graphql_can_post():
     resp = client.post(
         f"/api/graphql",
         data=json.dumps({"query": query}),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "Origin": APP_ORIGIN},
     )
     assert resp.status_code == 200
 
 
-@pytest.mark.parametrize(
-    "referer",
-    [
-        "http://localhost:3000/test/",
-        "http://localhost:3000/test/artwork/new",
-        "http://localhost:3000/test/artwork/abcdefgh",
-    ],
-)
-def test_mutation_referer_check_ok(referer):
-    artwork = create_artwork()
-    client = app.test_client()
+def _post_like_artwork(headers):
+    artwork_id = create_artwork().id
     query = """
     mutation LikeArtworkMutation($artworkId: ID!) {
         likeArtwork(input: { artworkId: $artworkId }) {
@@ -80,59 +77,91 @@ def test_mutation_referer_check_ok(referer):
         }
     }
     """
-    headers = {"Content-Type": "application/json", "Referer": referer}
-
-    resp = client.post(
-        f"/api/graphql",
+    resp = app.test_client().post(
+        "/api/graphql",
         data=json.dumps(
             {
                 "query": query,
-                "variables": {"artworkId": Node.to_global_id("Artwork", artwork.id)},
+                "variables": {"artworkId": Node.to_global_id("Artwork", artwork_id)},
             }
         ),
-        headers=headers,
+        headers={"Content-Type": "application/json", **headers},
     )
-    result = resp.json
-    assert "errors" not in result
+    return resp, session.query(Like).filter_by(artwork_id=artwork_id).count()
 
 
 @pytest.mark.parametrize(
-    "referer",
+    "headers",
     [
-        None,
-        "http://example.com/",
-        "http://localhost:3000",
-        "http://localhost:3000/",
-        "http://localhost:3000/test2/",
-        "http://localhost:3000/evil/",
+        {"Sec-Fetch-Site": "same-origin"},
+        {"Sec-Fetch-Site": "same-origin", "Origin": APP_ORIGIN},
+        {"Origin": APP_ORIGIN},
     ],
 )
-def test_mutation_referer_check_ng(referer):
-    artwork = create_artwork()
-    client = app.test_client()
-    query = """
-    mutation LikeArtworkMutation($artworkId: ID!) {
-        likeArtwork(input: { artworkId: $artworkId }) {
-            like {
-                id
-            }
-        }
-    }
-    """
-    headers = {"Content-Type": "application/json"}
-    if referer:
-        headers["Referer"] = referer
+def test_same_origin_request_accepted(headers):
+    resp, likes_count = _post_like_artwork(headers)
+    assert resp.status_code == 200
+    assert "errors" not in resp.json
+    assert likes_count == 1
 
-    resp = client.post(
-        f"/api/graphql",
-        data=json.dumps(
-            {
-                "query": query,
-                "variables": {"artworkId": Node.to_global_id("Artwork", artwork.id)},
-            }
-        ),
-        headers=headers,
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"Referer": "http://localhost:3000/test/"},
+        {"Sec-Fetch-Site": "cross-site"},
+        {"Sec-Fetch-Site": "same-site"},
+        {"Sec-Fetch-Site": "none"},
+        # Sec-Fetch-Siteがあるときは、Originが一致していても許可しない
+        {"Sec-Fetch-Site": "cross-site", "Origin": APP_ORIGIN},
+        {"Origin": "null"},
+        {"Origin": "http://example.com"},
+        {"Origin": "https://localhost:3000"},
+        {"Origin": "http://localhost"},
+        {"Origin": "http://localhost:30000"},
+        {"Origin": "http://localhost:3000.evil.example"},
+    ],
+)
+def test_cross_origin_request_rejected(headers):
+    resp, likes_count = _post_like_artwork(headers)
+    assert resp.status_code == 403
+    assert resp.json["errors"][0]["message"] == "Cross-origin request rejected"
+    assert likes_count == 0
+
+
+@pytest.mark.parametrize("content_type", ["application/json", "multipart/form-data"])
+def test_cross_origin_query_rejected(content_type):
+    query = "{ viewer { id } }"
+    data = (
+        json.dumps({"query": query})
+        if content_type == "application/json"
+        else {"query": query}
     )
-    result = resp.json
-    assert "errors" in result
-    assert result["errors"][0]["message"].startswith("Referer check failed")
+    resp = app.test_client().post(
+        "/api/graphql",
+        data=data,
+        content_type=content_type,
+        headers={"Sec-Fetch-Site": "cross-site"},
+    )
+    assert resp.status_code == 403
+
+
+@pytest.mark.parametrize(
+    "url, origin",
+    [
+        ("https://god.example.org", "https://god.example.org"),
+        ("https://god.example.org/", "https://god.example.org"),
+        ("https://God.Example.org:443/path/", "https://god.example.org"),
+        ("http://localhost:3000/test/", "http://localhost:3000"),
+        ("http://[::1]:3000/", "http://[::1]:3000"),
+    ],
+)
+def test_origin_from_url(url, origin):
+    assert origin_from_url(url) == origin
+
+
+@pytest.mark.parametrize("url", ["", "/", "god.example.org", "//god.example.org/"])
+def test_origin_from_url_invalid(url):
+    with pytest.raises(ValueError):
+        origin_from_url(url)
