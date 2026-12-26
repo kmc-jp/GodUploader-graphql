@@ -1,12 +1,15 @@
 import asyncio
 
+from goduploader.db import Session
+from goduploader.graphql.context import Context
 from goduploader.graphql.dataloader import AccountLoader, ArtworkLoader, IllustLoader
 from tests.util import create_account, create_artwork, create_illust
 
 
 def load(loader_class, id):
     async def _load():
-        return await loader_class().load(id)
+        async with Session() as session:
+            return await loader_class(Context(session)).load(id)
 
     return asyncio.run(_load())
 

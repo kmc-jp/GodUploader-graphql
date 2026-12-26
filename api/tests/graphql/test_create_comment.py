@@ -1,4 +1,4 @@
-from goduploader.db import session
+from tests.db import session
 from goduploader.model import Comment
 from strawberry.relay import to_base64
 from tests.util import create_account, create_artwork, mock_context

@@ -1,4 +1,4 @@
-from goduploader.db import session
+from tests.db import session
 from goduploader.model import Account, Artwork, Tag
 from strawberry.relay import to_base64
 from tests.util import create_account, create_artwork, mock_context
@@ -16,6 +16,7 @@ def test_delete_artwork(client):
     account = create_account()
 
     artwork = create_artwork(account=account, tags=["test"])
+    artwork_id = artwork.id
     artwork_2 = create_artwork(tags=["test"])
 
     after_account = session.query(Account).filter_by(id=account.id).first()
@@ -31,7 +32,7 @@ def test_delete_artwork(client):
     )
     assert "errors" not in result
 
-    after_artwork = session.query(Artwork).filter_by(id=artwork.id).first()
+    after_artwork = session.query(Artwork).filter_by(id=artwork_id).first()
     assert after_artwork is None
 
     after_account = session.query(Account).filter_by(id=account.id).first()

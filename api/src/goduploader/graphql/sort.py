@@ -4,8 +4,7 @@ from enum import Enum
 from typing import Any, Iterable, List, Optional, Type
 
 import strawberry
-from sqlalchemy import inspect
-from sqlalchemy.orm import Query
+from sqlalchemy import Select, inspect
 
 
 def create_sort_enum(model: Any, exclude: Iterable[str] = ()) -> Type[Enum]:
@@ -20,7 +19,9 @@ def create_sort_enum(model: Any, exclude: Iterable[str] = ()) -> Type[Enum]:
     return strawberry.enum(Enum(name, members), name=name)
 
 
-def apply_sort(query: Query, model: Any, sort: Optional[List[Optional[Enum]]]) -> Query:
+def apply_sort(
+    query: Select, model: Any, sort: Optional[List[Optional[Enum]]]
+) -> Select:
     for item in sort or []:
         if item is None:
             continue

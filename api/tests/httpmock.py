@@ -2,32 +2,54 @@ import json
 from pathlib import Path
 
 from mocket.plugins.httpretty import httpretty
+from slack_sdk.web.async_slack_response import AsyncSlackResponse
+
+DATA_DIR = Path(__file__).parent / "data/httpmock"
 
 
 def _mock_gyazo_upload_request():
     # https://gyazo.com/api/docs/image#upload
-    body = (Path(__file__).parent / "data/httpmock/gyazo_upload.json").read_text()
+    body = (DATA_DIR / "gyazo_upload.json").read_text()
     httpretty.register_uri(
         httpretty.POST, "https://upload.gyazo.com/api/upload", body=body
     )
 
 
-def _mock_slack_chat_postMessage():
-    # https://api.slack.com/methods/chat.postMessage
-    body = (
-        Path(__file__).parent / "data/httpmock/slack_chat_postMessage.json"
-    ).read_text()
-    httpretty.register_uri(
-        httpretty.POST,
-        "https://www.slack.com/api/chat.postMessage",
-        body=body,
-    )
+class SlackAPIMock:
+    """slack_sdkの非同期クライアントによるAPIの呼び出しを記録して、決まったレスポンスを返す
+
+    非同期クライアントの通信はmocketで安定してモックできないので、SDKのレベルでモックする
+    """
+
+    def __init__(self):
+        self.calls = []
+
+    async def api_call(self, api_method, **kwargs):
+        self.calls.append((api_method, kwargs))
+        # https://api.slack.com/methods
+        body = DATA_DIR / f"slack_{api_method.replace('.', '_')}.json"
+        return AsyncSlackResponse(
+            client=None,
+            http_verb="POST",
+            api_url=api_method,
+            req_args=kwargs,
+            data=json.loads(body.read_text()),
+            headers={},
+            status_code=200,
+        )
+
+    @property
+    def posted_messages(self):
+        return [
+            kwargs["json"]
+            for api_method, kwargs in self.calls
+            if api_method == "chat.postMessage"
+        ]
 
 
 def mock_requests():
     # モックしたいAPIが増えたらここに追記してください
     _mock_gyazo_upload_request()
-    _mock_slack_chat_postMessage()
 
 
 class TwitterAPIMock:

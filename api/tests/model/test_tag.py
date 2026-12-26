@@ -1,7 +1,9 @@
 from goduploader.model.tag import TagNameValidationError
+import asyncio
+
 import pytest
 from goduploader.model import Tag
-from goduploader.db import session
+from goduploader.db import Session
 
 
 def test_artwork_url():
@@ -9,10 +11,17 @@ def test_artwork_url():
     assert tag.artworks_url == f"http://localhost:3000/test/tagged_artworks/tag"
 
 
+def find_or_create(tag_names):
+    async def _find_or_create():
+        async with Session.begin() as session:
+            return await Tag.find_or_create(session, tag_names)
+
+    return asyncio.run(_find_or_create())
+
+
 def test_find_or_create():
     tag_names = ["Aa", "日本語"]
-    created_tags = Tag.find_or_create(tag_names)
-    session.commit()
+    created_tags = find_or_create(tag_names)
 
     assert created_tags[0].name == "Aa"
     assert created_tags[0].canonical_name == "aa"
@@ -21,8 +30,7 @@ def test_find_or_create():
     assert created_tags[1].canonical_name == "日本語"
 
     tag_names = ["aA", "BBB"]
-    created_tags = Tag.find_or_create(tag_names)
-    session.commit()
+    created_tags = find_or_create(tag_names)
 
     assert created_tags[0].name == "Aa"
     assert created_tags[0].canonical_name == "aa"
@@ -31,14 +39,12 @@ def test_find_or_create():
     assert created_tags[1].canonical_name == "bbb"
 
     # COLLATE=utf8mb4_0900_ai_ci でひらがなカタカナを区別せず、タグが作れていなかったことに対するリグレッションテスト
-    created_tags = Tag.find_or_create(["ロリ"])
-    session.commit()
+    created_tags = find_or_create(["ロリ"])
 
     assert created_tags[0].name == "ロリ"
     assert created_tags[0].canonical_name == "ロリ"
 
-    created_tags = Tag.find_or_create(["ろり"])
-    session.commit()
+    created_tags = find_or_create(["ろり"])
 
     assert created_tags[0].name == "ろり"
     assert created_tags[0].canonical_name == "ろり"

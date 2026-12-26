@@ -1,3 +1,4 @@
+import asyncio
 import json
 import threading
 from pathlib import Path
@@ -6,7 +7,7 @@ from urllib.parse import quote
 import pytest
 from fastapi.testclient import TestClient
 from goduploader.csrf import origin_from_url
-from goduploader.db import session
+from tests.db import session
 from goduploader.model import Account, Comment, Like
 from goduploader.web import app
 from starlette.websockets import WebSocketDisconnect
@@ -352,14 +353,14 @@ def test_user_is_created_from_forwarded_user_header():
 def test_requests_are_processed_concurrently_with_separate_sessions(monkeypatch):
     """時間のかかるリクエストの処理中も他のリクエストを処理でき、DBのセッションは共有されない"""
     # 両方のリクエストが同時に処理中にならなければ、タイムアウトして例外が発生する
-    barrier = threading.Barrier(2, timeout=10)
+    barrier = asyncio.Barrier(2)
     sessions = {}
     find_or_create_by_kmcid = Account.find_or_create_by_kmcid
 
-    def wait_for_other_request(kmcid):
-        account = find_or_create_by_kmcid(kmcid)
-        sessions[kmcid] = session()
-        barrier.wait()
+    async def wait_for_other_request(session, kmcid):
+        account = await find_or_create_by_kmcid(session, kmcid)
+        sessions[kmcid] = session
+        await asyncio.wait_for(barrier.wait(), timeout=10)
         return account
 
     for kmcid in ("foo", "bar"):

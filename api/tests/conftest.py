@@ -9,12 +9,12 @@ os.environ["DB_URL"] = f"sqlite:///{_db_dir.name}/test.db"
 
 import pytest
 from goduploader.config import app_config
-from goduploader.db import engine, session
 from goduploader.graphql.schema import schema
-from goduploader.graphql.type.mutation import upload_artwork as upload_artwork_module
 from goduploader.model import Base
 from mocket import Mocketizer
-from tests.httpmock import mock_requests
+from slack_sdk.web.async_client import AsyncWebClient
+from tests.db import engine, session
+from tests.httpmock import SlackAPIMock, mock_requests
 from tests.util import GraphQLClient, create_account
 
 app_config.testing = True
@@ -35,35 +35,18 @@ def prepare_temporary_public_dir():
         yield
 
 
-class _SerialExecutor:
-    """ThreadPoolExecutor の代わりに逐次実行するテスト用 Executor"""
-
-    def __init__(self, *args, **kwargs):
-        pass
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-    def map(self, fn, *iterables):
-        return list(map(fn, *iterables))
-
-
-@pytest.fixture(scope="function", autouse=True)
-def serialize_thread_pool(monkeypatch):
-    # mocket はスレッドセーフではなく、複数スレッドから同時にモックへリクエストすると
-    # レスポンスが混線して slack_sdk のリトライが発生し、テストが不安定になるため
-    # テスト中は外部サービスへの共有を逐次実行にする
-    monkeypatch.setattr(upload_artwork_module, "ThreadPoolExecutor", _SerialExecutor)
-
-
 @pytest.fixture(scope="function", autouse=True)
 def mock_http_request():
     with Mocketizer(strict_mode=True):
         mock_requests()
         yield
+
+
+@pytest.fixture(scope="function", autouse=True)
+def slack_api(monkeypatch):
+    mock = SlackAPIMock()
+    monkeypatch.setattr(AsyncWebClient, "api_call", mock.api_call)
+    return mock
 
 
 @pytest.fixture(scope="function")

@@ -2,7 +2,7 @@ from io import BytesIO
 from pathlib import Path
 
 from goduploader.config import app_config
-from goduploader.db import session
+from tests.db import session
 from goduploader.model import Artwork, Illust, Tag
 from strawberry.relay import to_base64
 from goduploader.model.artwork import ArtworkRatingEnum

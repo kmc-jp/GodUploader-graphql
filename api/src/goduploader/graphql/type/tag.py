@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Annotated, Iterable, Optional
 
 import strawberry
+from goduploader.graphql.dataloader import load_relation
 from goduploader.graphql.mapper import mapper
 from goduploader.model import Tag as TagModel
 from strawberry import relay
@@ -17,5 +18,7 @@ class Tag(relay.Node):
     __exclude__ = ["id"]
 
     @relay.connection(Optional[relay.ListConnection[LazyArtwork]])
-    def artworks(root: strawberry.Parent[TagModel]) -> Iterable[LazyArtwork]:
-        return root.artworks
+    async def artworks(
+        root: strawberry.Parent[TagModel], info: strawberry.Info
+    ) -> Iterable[LazyArtwork]:
+        return await load_relation(info, root, TagModel.artworks)

@@ -7,7 +7,8 @@ from urllib.parse import urljoin
 from goduploader.config import app_config
 from goduploader.model.base import Base
 from goduploader.model.relation import artwork_tag_relation
-from sqlalchemy import Column
+from sqlalchemy import Column, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.expression import text
 from sqlalchemy.sql.schema import Index
@@ -50,10 +51,7 @@ class Tag(Base):
         return urljoin(app_config.base_url, f"tagged_artworks/{self.name}")
 
     @classmethod
-    def find_or_create(cls, tag_names: List[str]):
-        # avoid circulary import
-        from goduploader.db import session
-
+    async def find_or_create(cls, session: AsyncSession, tag_names: List[str]):
         if not tag_names:
             return []
 
@@ -61,9 +59,11 @@ class Tag(Base):
             Tag.validate_name(name)
 
         canonicalized_tag_names = [Tag.canonicalize(tn) for tn in tag_names]
-        found_tags = session.query(Tag).filter(
-            Tag.canonical_name.in_(canonicalized_tag_names)
-        )
+        found_tags = (
+            await session.scalars(
+                select(Tag).where(Tag.canonical_name.in_(canonicalized_tag_names))
+            )
+        ).all()
 
         found_tag_by_name = {t.canonical_name: t for t in found_tags}
         not_found_tag_names = [

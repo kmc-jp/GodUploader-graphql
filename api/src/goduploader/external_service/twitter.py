@@ -1,3 +1,4 @@
+import asyncio
 from os import PathLike
 from goduploader.config import app_config
 import tweepy
@@ -18,7 +19,12 @@ def _build_client():
     return api
 
 
-def post_tweet(text: str, filepath: PathLike):
+async def post_tweet(text: str, filepath: PathLike):
+    # tweepyの非同期クライアントは、画像のアップロードに対応していない
+    await asyncio.to_thread(_post_tweet, text, filepath)
+
+
+def _post_tweet(text: str, filepath: PathLike):
     api = _build_client()
 
     media = api.media_upload(filepath)

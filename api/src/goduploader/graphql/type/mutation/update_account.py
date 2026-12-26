@@ -1,7 +1,7 @@
 from typing import Optional
 
 import strawberry
-from goduploader.db import session
+from goduploader.db import commit
 from goduploader.graphql.type.account import Account
 
 
@@ -17,16 +17,17 @@ class UpdateAccountPayload:
     client_mutation_id: Optional[str]
 
 
-def update_account(
+async def update_account(
     info: strawberry.Info, input: UpdateAccountInput
 ) -> Optional[UpdateAccountPayload]:
     current_user = info.context.user
     if current_user is None:
         raise Exception("Please login")
 
-    current_user.name = input.name
+    async with info.context.db() as session:
+        current_user.name = input.name
 
-    session.commit()
+        await commit(session)
 
     return UpdateAccountPayload(
         account=current_user, client_mutation_id=input.client_mutation_id

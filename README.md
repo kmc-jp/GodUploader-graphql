@@ -118,6 +118,7 @@ $ go test ./...
 ### サーバーサイド
 
 ~passenger/GodUploader-graphql 以下で `git pull` を実行したのち、 `passenger-config restart-app .` を実行するとアプリケーションがデプロイされます。
+依存ライブラリ (`api/poetry.lock`) が更新されているときは、再起動の前に `api` ディレクトリで `poetry install` を実行してください。
 
 ### フロントエンド
 

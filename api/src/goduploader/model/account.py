@@ -4,7 +4,8 @@ from urllib.parse import urljoin
 
 from goduploader.config import app_config
 from goduploader.model.base import Base
-from sqlalchemy import Column
+from sqlalchemy import Column, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.schema import Index
 from sqlalchemy.sql.sqltypes import DateTime, Integer, String
@@ -35,25 +36,20 @@ class Account(Base):
     likes = relationship("Like", backref="account")
 
     @classmethod
-    def unknown_user(cls):
-        # avoid circular import
-        from goduploader.db import session
-        return session.query(cls).filter_by(kmcid="unknown_user").first()
+    async def unknown_user(cls, session: AsyncSession):
+        return await session.scalar(select(cls).filter_by(kmcid="unknown_user"))
 
     @classmethod
-    def find_or_create_by_kmcid(cls, kmcid: Optional[str]):
-        # avoid circular import
-        from goduploader.db import session
-
+    async def find_or_create_by_kmcid(cls, session: AsyncSession, kmcid: Optional[str]):
         if not kmcid:
-            return Account.unknown_user()
+            return await Account.unknown_user(session)
 
-        account = session.query(Account).filter_by(kmcid=kmcid).first()
+        account = await session.scalar(select(Account).filter_by(kmcid=kmcid))
         if account:
             return account
 
         account = Account(kmcid=kmcid, name=kmcid)
         session.add(account)
-        session.commit()
+        await session.commit()
 
         return account

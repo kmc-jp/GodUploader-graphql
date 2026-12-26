@@ -1,7 +1,7 @@
 from typing import List, Optional, Tuple
 
 import strawberry
-from goduploader.db import session
+from goduploader.db import commit
 from goduploader.graphql.node import get_node
 from goduploader.graphql.type.artwork import Artwork
 from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
@@ -9,15 +9,14 @@ from goduploader.graphql.type.illust import Illust
 from goduploader.image.store import read_image, store_image
 from goduploader.model.artwork import Artwork as ArtworkModel
 from goduploader.model.illust import Illust as IllustModel
+from sqlalchemy.ext.asyncio import AsyncSession
 from strawberry.file_uploads import Upload
 
 
 @strawberry.input
 class IllustReplacementInput:
     illust_id: strawberry.ID = strawberry.field(description="差し替え対象の画像のID")
-    file: Upload = strawberry.field(
-        description="差し替え後の画像 (GIF/PNG/JPEG形式)"
-    )
+    file: Upload = strawberry.field(description="差し替え後の画像 (GIF/PNG/JPEG形式)")
 
 
 @strawberry.input
@@ -41,55 +40,61 @@ class UpdateArtworkPayload:
     client_mutation_id: Optional[str]
 
 
-def update_artwork(
+async def update_artwork(
     info: strawberry.Info, input: UpdateArtworkInput
 ) -> Optional[UpdateArtworkPayload]:
     current_user = info.context.user
     if current_user is None:
         raise Exception("Please login")
 
-    artwork: Optional[ArtworkModel] = get_node(info, input.id, only_type=Artwork)
-    if artwork is None:
-        raise Exception("Artwork not found")
+    async with info.context.db() as session:
+        artwork: Optional[ArtworkModel] = await get_node(
+            info, session, input.id, only_type=Artwork
+        )
+        if artwork is None:
+            raise Exception("Artwork not found")
 
-    if not artwork.user_can_edit(current_user):
-        raise Exception("You cannot update this artwork")
+        if not artwork.user_can_edit(current_user):
+            raise Exception("You cannot update this artwork")
 
-    # 一部だけ更新されないよう、作品の情報を書き換える前に画像を検証・保存しておく
-    new_filenames = _store_replacements(info, artwork, input.illust_replacements or [])
+        # 一部だけ更新されないよう、作品の情報を書き換える前に画像を検証・保存しておく
+        new_filenames = await _store_replacements(
+            info, session, artwork, input.illust_replacements or []
+        )
 
-    artwork.title = input.title
-    artwork.caption = input.caption
-    if input.rating is not None:
-        artwork.rating = input.rating
+        artwork.title = input.title
+        artwork.caption = input.caption
+        if input.rating is not None:
+            artwork.rating = input.rating
 
-    artwork.update_tag_relation(input.tags)
+        await artwork.update_tag_relation(session, input.tags)
 
-    for illust, filename in new_filenames:
-        illust.filename = filename
+        for illust, filename in new_filenames:
+            illust.filename = filename
 
-    session.commit()
+        await commit(session)
 
     return UpdateArtworkPayload(
         artwork=artwork, client_mutation_id=input.client_mutation_id
     )
 
 
-def _store_replacements(
+async def _store_replacements(
     info: strawberry.Info,
+    session: AsyncSession,
     artwork: ArtworkModel,
     replacements: List[IllustReplacementInput],
 ) -> List[Tuple[IllustModel, str]]:
     images = []
     for replacement in replacements:
-        illust: Optional[IllustModel] = get_node(
-            info, replacement.illust_id, only_type=Illust
+        illust: Optional[IllustModel] = await get_node(
+            info, session, replacement.illust_id, only_type=Illust
         )
         if illust is None or illust.artwork_id != artwork.id:
             raise Exception("Illust not found")
 
-        images.append((illust, read_image(replacement.file)))
+        images.append((illust, await read_image(replacement.file)))
 
     # 全ての画像の形式を検証し終えてから保存する
     # ブラウザ等のキャッシュが残らないよう、元のファイルは上書きせず新しいファイル名で保存する
-    return [(illust, store_image(*image)) for illust, image in images]
+    return [(illust, await store_image(*image)) for illust, image in images]

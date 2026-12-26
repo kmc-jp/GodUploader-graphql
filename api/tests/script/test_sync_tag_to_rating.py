@@ -1,4 +1,6 @@
-from goduploader.db import session
+import asyncio
+
+from tests.db import session
 from goduploader.model.artwork import Artwork, ArtworkRatingEnum
 from script.sync_tag_to_rating import sync_tag_to_rating
 from tests.util import create_artwork
@@ -37,7 +39,8 @@ def test_sync_tag_to_rating():
         rating=ArtworkRatingEnum.safe, title="ratingカラムが同期されて、タグが付いていない作品 (全年齢)"
     )
 
-    sync_tag_to_rating()
+    asyncio.run(sync_tag_to_rating())
+    session.expire_all()
 
     after_artworks = session.query(Artwork).order_by(Artwork.id.asc()).all()
 

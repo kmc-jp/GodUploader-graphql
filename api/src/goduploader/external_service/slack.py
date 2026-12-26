@@ -4,7 +4,7 @@ from typing import List, Optional
 
 from cacheout import Cache
 from goduploader.config import app_config
-from slack_sdk.web.client import WebClient
+from slack_sdk.web.async_client import AsyncWebClient
 
 
 class ShareOption(Enum):
@@ -34,11 +34,11 @@ class ArtworkSlackInfo:
 
 
 def _build_web_client():
-    return WebClient(
+    return AsyncWebClient(
         token=app_config.slack_token, base_url=app_config.slack_api_base_url
     )
 
-def share_to_slack(
+async def share_to_slack(
     artwork_info: ArtworkSlackInfo, share_option=ShareOption.NONE, channel_id=None
 ):
     if share_option == ShareOption.NONE:
@@ -84,7 +84,7 @@ def share_to_slack(
     }
 
     api = _build_web_client()
-    api.chat_postMessage(channel=channel_id, **data)
+    await api.chat_postMessage(channel=channel_id, **data)
 
 
 _cache = Cache(ttl=3600)
@@ -92,7 +92,7 @@ _cache = Cache(ttl=3600)
 CACHE_KEY = "get_all_public_channels"
 
 
-def get_all_public_channels():
+async def get_all_public_channels():
     if _cache.has(CACHE_KEY):
         return _cache.get(CACHE_KEY)
 
@@ -102,7 +102,7 @@ def get_all_public_channels():
     api = _build_web_client()
 
     for i in range(10):
-        resp = api.conversations_list(
+        resp = await api.conversations_list(
             cursor=next_cursor,
             exclude_archived=True,
             limit=1000,

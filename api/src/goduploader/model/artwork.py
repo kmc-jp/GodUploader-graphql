@@ -7,6 +7,7 @@ from goduploader.model.account import Account
 from goduploader.model.base import Base
 from goduploader.model.relation import artwork_tag_relation
 from sqlalchemy import Column
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.schema import ForeignKey, Index
 from sqlalchemy.sql.sqltypes import Boolean, DateTime, Enum, Integer, String, Text
@@ -58,17 +59,18 @@ class Artwork(Base):
     def user_can_edit(self, user: Account):
         return self.account_id == user.id
 
-    def update_tag_relation(self, new_tag_names):
+    async def update_tag_relation(self, session: AsyncSession, new_tag_names):
         # avoid circular import
         from goduploader.model.tag import Tag
 
-        old_tags = self.tags
+        # タグの検索時にflushされると未取得の属性が残るので、その後でリレーションを読み込む
+        new_tags = await Tag.find_or_create(session, new_tag_names)
+        old_tags = await self.awaitable_attrs.tags
 
         for old_tag in old_tags:
             self.tags.remove(old_tag)
             old_tag.artworks_count -= 1
 
-        new_tags = Tag.find_or_create(new_tag_names)
         for new_tag in new_tags:
             self.tags.append(new_tag)
             new_tag.artworks_count += 1

@@ -1,4 +1,4 @@
-from goduploader.db import session
+from tests.db import session
 from goduploader.model import Tag
 from strawberry.relay import to_base64
 from tests.util import create_tag, mock_context

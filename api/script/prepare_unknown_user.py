@@ -1,12 +1,17 @@
-from goduploader.db import engine, session
+import asyncio
+
+from goduploader.db import engine, Session
 from goduploader.model.account import Account
+from sqlalchemy import select
 
 engine.echo = True
 
 
-def main():
-    with session.begin():
-        unknown_user = session.query(Account).filter_by(kmcid="unknown_user").first()
+async def main():
+    async with Session.begin() as session:
+        unknown_user = await session.scalar(
+            select(Account).filter_by(kmcid="unknown_user")
+        )
         if unknown_user is not None:
             return
         new_account = Account(
@@ -19,4 +24,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

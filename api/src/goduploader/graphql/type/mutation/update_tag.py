@@ -2,7 +2,7 @@ from typing import Optional
 
 import sqlalchemy
 import strawberry
-from goduploader.db import session
+from goduploader.db import commit
 from goduploader.graphql.node import get_node
 from goduploader.graphql.type.tag import Tag
 from goduploader.model import Tag as TagModel
@@ -21,30 +21,33 @@ class UpdateTagPayload:
     client_mutation_id: Optional[str]
 
 
-def update_tag(
+async def update_tag(
     info: strawberry.Info, input: UpdateTagInput
 ) -> Optional[UpdateTagPayload]:
     current_user = info.context.user
     if current_user is None:
         raise Exception("Please login")
 
-    tag: Optional[TagModel] = get_node(info, input.id, only_type=Tag)
-    if not tag:
-        raise Exception("タグがありません")
+    async with info.context.db() as session:
+        tag: Optional[TagModel] = await get_node(info, session, input.id, only_type=Tag)
+        if not tag:
+            raise Exception("タグがありません")
 
-    if tag.edit_freezed:
-        raise Exception(f"タグ {tag.name} は編集できません")
+        if tag.edit_freezed:
+            raise Exception(f"タグ {tag.name} は編集できません")
 
-    new_name = input.name
+        new_name = input.name
 
-    tag.name = new_name
-    tag.canonical_name = TagModel.canonicalize(new_name)
+        tag.name = new_name
+        tag.canonical_name = TagModel.canonicalize(new_name)
 
-    try:
-        session.commit()
-    except sqlalchemy.exc.IntegrityError:
-        # UNIQUE constraint failed
-        session.rollback()
-        raise Exception(f"タグ {new_name} が既にあります")
+        try:
+            await commit(session)
+        except sqlalchemy.exc.IntegrityError:
+            # UNIQUE constraint failed
+            await session.rollback()
+            # rollbackで破棄された属性を、後続のリゾルバから参照できるようにする
+            await session.refresh(current_user)
+            raise Exception(f"タグ {new_name} が既にあります")
 
     return UpdateTagPayload(tag=tag, client_mutation_id=input.client_mutation_id)

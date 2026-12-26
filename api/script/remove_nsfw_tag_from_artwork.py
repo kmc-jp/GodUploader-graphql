@@ -1,14 +1,20 @@
 """
 作品からNSFW判定用のタグ (R-18, R-18G) を外すスクリプト
 """
-from goduploader.db import session
+import asyncio
+
+from goduploader.db import Session
 from goduploader.model.artwork import Artwork
 from goduploader.model.tag import Tag
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
-def remove_nsfw_tag_from_artwork():
-    with session.begin():
+async def remove_nsfw_tag_from_artwork():
+    async with Session.begin() as session:
         # 全ての作品からR-18, R-18Gタグを消す
-        all_artworks = session.query(Artwork).all()
+        all_artworks = (
+            await session.scalars(select(Artwork).options(selectinload(Artwork.tags)))
+        ).all()
 
         for artwork in all_artworks:
             artwork: Artwork
@@ -18,9 +24,9 @@ def remove_nsfw_tag_from_artwork():
             artwork.tags = filtered_tags
 
         # 作品数をリセットする
-        tags = Tag.find_or_create(['R-18', 'R-18G'])
+        tags = await Tag.find_or_create(session, ['R-18', 'R-18G'])
         for tag in tags:
             tag.artworks_count = 0
 
 if __name__ == "__main__":
-    remove_nsfw_tag_from_artwork()
+    asyncio.run(remove_nsfw_tag_from_artwork())

@@ -1,8 +1,9 @@
+import json
 from pathlib import Path
 from typing import List
 
 import pytest
-from goduploader.db import session
+from tests.db import session
 from goduploader.model import Account, Artwork, Illust, Tag
 from strawberry.relay import from_base64, to_base64
 from mocket.plugins.httpretty import httpretty
@@ -118,7 +119,7 @@ def test_upload_artwork_filetype(client, source_file: str, can_upload: bool):
     assert ("errors" not in result) == can_upload
 
 
-def test_upload_artwork_share_option_shate_to_slack_none(client):
+def test_upload_artwork_share_option_shate_to_slack_none(client, slack_api):
     account = create_account()
     upload_src = Path(__file__).parent.parent / "data" / "me.png"
 
@@ -142,9 +143,10 @@ def test_upload_artwork_share_option_shate_to_slack_none(client):
     assert "errors" not in result
 
     assert len(httpretty.latest_requests) == 0
+    assert slack_api.calls == []
 
 
-def test_upload_artwork_share_option_shate_to_slack(client):
+def test_upload_artwork_share_option_shate_to_slack(client, slack_api):
     account = create_account()
     upload_src = Path(__file__).parent.parent / "data" / "me.png"
 
@@ -168,12 +170,10 @@ def test_upload_artwork_share_option_shate_to_slack(client):
     )
     assert "errors" not in result
 
-    last_request = httpretty.last_request
-    assert last_request.headers['host'] == "www.slack.com"
-    assert last_request.path == "/api/chat.postMessage"
+    assert [m["channel"] for m in slack_api.posted_messages] == ["C0000000001"]
 
 
-def test_upload_artwork_share_option_shate_to_slack_with_image(client):
+def test_upload_artwork_share_option_shate_to_slack_with_image(client, slack_api):
     account = create_account()
     upload_src = Path(__file__).parent.parent / "data" / "me.png"
 
@@ -200,11 +200,15 @@ def test_upload_artwork_share_option_shate_to_slack_with_image(client):
     latest_requests = httpretty.latest_requests
     assert latest_requests[0].headers['host'] == "upload.gyazo.com"
     assert latest_requests[0].path == "/api/upload"
-    assert latest_requests[1].headers['host'] == "www.slack.com"
-    assert latest_requests[1].path == "/api/chat.postMessage"
+
+    # Gyazoにアップロードした画像がSlackに共有される
+    [message] = slack_api.posted_messages
+    image_block = message["attachments"][0]["blocks"][1]
+    gyazo_response = Path(__file__).parent.parent / "data/httpmock/gyazo_upload.json"
+    assert image_block["image_url"] == json.loads(gyazo_response.read_text())["url"]
 
 
-def test_upload_artwork_share_option_share_to_slack_multiple_channels(client):
+def test_upload_artwork_share_option_share_to_slack_multiple_channels(client, slack_api):
     account = create_account()
     upload_src = Path(__file__).parent.parent / "data" / "me.png"
 
@@ -228,11 +232,7 @@ def test_upload_artwork_share_option_share_to_slack_multiple_channels(client):
     )
     assert "errors" not in result
 
-    post_message_requests = [
-        req for req in httpretty.latest_requests
-        if req.headers['host'] == "www.slack.com" and req.path == "/api/chat.postMessage"
-    ]
-    assert len(post_message_requests) == 2
+    assert len(slack_api.posted_messages) == 2
 
 
 def _upload_with_channels(client, account, channel_ids):
@@ -258,14 +258,7 @@ def _upload_with_channels(client, account, channel_ids):
     )
 
 
-def _count_post_message_requests():
-    return len([
-        req for req in httpretty.latest_requests
-        if req.headers['host'] == "www.slack.com" and req.path == "/api/chat.postMessage"
-    ])
-
-
-def test_upload_artwork_share_to_slack_dedup_channel_ids(client):
+def test_upload_artwork_share_to_slack_dedup_channel_ids(client, slack_api):
     account = create_account()
 
     # 重複を除いた個数で上限を判定するので、11個以上指定してもエラーにならない
@@ -275,20 +268,20 @@ def test_upload_artwork_share_to_slack_dedup_channel_ids(client):
         channel_ids=["C0000000001", "C0000000002"] * 10 + ["", None],
     )
     assert "errors" not in result
-    assert _count_post_message_requests() == 2
+    assert len(slack_api.posted_messages) == 2
 
 
-def test_upload_artwork_share_to_slack_max_channels(client):
+def test_upload_artwork_share_to_slack_max_channels(client, slack_api):
     account = create_account()
 
     result = _upload_with_channels(
         client, account, channel_ids=[f"C{i:010}" for i in range(10)]
     )
     assert "errors" not in result
-    assert _count_post_message_requests() == 10
+    assert len(slack_api.posted_messages) == 10
 
 
-def test_upload_artwork_share_to_slack_too_many_channels(client):
+def test_upload_artwork_share_to_slack_too_many_channels(client, slack_api):
     account = create_account()
 
     result = _upload_with_channels(
@@ -296,7 +289,7 @@ def test_upload_artwork_share_to_slack_too_many_channels(client):
     )
     assert result["errors"][0]["message"] == "同時に共有できるSlackチャンネルは10個までです"
 
-    assert _count_post_message_requests() == 0
+    assert len(slack_api.posted_messages) == 0
     assert session.query(Artwork).filter_by(account_id=account.id).count() == 0
 
 
