@@ -67,7 +67,8 @@ class Artwork(Base):
         new_tags = await Tag.find_or_create(session, new_tag_names)
         old_tags = await self.awaitable_attrs.tags
 
-        for old_tag in old_tags:
+        # self.tags から取り除きながら走査すると要素が飛ばされるので、コピーを走査する
+        for old_tag in list(old_tags):
             self.tags.remove(old_tag)
             old_tag.artworks_count -= 1
 
