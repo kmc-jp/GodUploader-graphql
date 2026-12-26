@@ -40,7 +40,7 @@ def main() -> int:
                         ],
                         "rating": "safe",
                         "shareOption": "SHARE_TO_SLACK_WITH_IMAGE",
-                        "channelId": "C03875433",
+                        "channelIds": ["C03875433"],
                         "files": [None],
                     },
                 },

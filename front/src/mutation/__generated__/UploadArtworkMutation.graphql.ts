@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<73dc80d6ccc6cd12fb67e8a8aa11fa25>>
+ * @generated SignedSource<<e5617c73e68c47ad9a1ebe560b19588a>>
  * @lightSyntaxTransform
  */
 
@@ -12,7 +12,6 @@ export type ArtworkRatingEnum = "r_18" | "r_18g" | "safe" | "%future added value
 export type SlackShareOptionEnum = "NONE" | "SHARE_TO_SLACK" | "SHARE_TO_SLACK_WITH_IMAGE" | "%future added value";
 export type UploadArtworkInput = {
   caption: string;
-  channelId?: string | null | undefined;
   channelIds?: ReadonlyArray<string | null | undefined> | null | undefined;
   clientMutationId?: string | null | undefined;
   files: ReadonlyArray<null>;
