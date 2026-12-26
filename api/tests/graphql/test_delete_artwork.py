@@ -1,6 +1,6 @@
 from goduploader.db import session
 from goduploader.model import Account, Artwork, Tag
-from graphene.relay import Node
+from strawberry.relay import to_base64
 from tests.util import create_account, create_artwork, mock_context
 
 DELETE_ARTWORK_QUERY = """
@@ -26,8 +26,8 @@ def test_delete_artwork(client):
 
     result = client.execute(
         DELETE_ARTWORK_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artwork.id)},
-        context_value=mock_context(kmcid=account.kmcid),
+        variables={"id": to_base64("Artwork", artwork.id)},
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
 
@@ -49,8 +49,8 @@ def test_delete_artwork_can_owner_only(client):
 
     result = client.execute(
         DELETE_ARTWORK_QUERY,
-        variable_values={"id": Node.to_global_id("Artwork", artwork.id)},
-        context_value=mock_context(kmcid=account_2.kmcid),
+        variables={"id": to_base64("Artwork", artwork.id)},
+        context=mock_context(kmcid=account_2.kmcid),
     )
     assert result["errors"][0]["message"] == "You cannot delete this artwork"
 

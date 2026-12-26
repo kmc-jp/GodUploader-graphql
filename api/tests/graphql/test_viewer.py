@@ -9,7 +9,7 @@ def test_viewer_unknown_user(client):
         }
     }
     """
-    result = client.execute(query, context_value=mock_context())
+    result = client.execute(query, context=mock_context())
     assert result == {
         "data": {
             "viewer": {
@@ -28,7 +28,7 @@ def test_viewer_login_user(client):
         }
     }
     """
-    result = client.execute(query, context_value=mock_context(kmcid=login_user.kmcid))
+    result = client.execute(query, context=mock_context(kmcid=login_user.kmcid))
     assert result == {
         "data": {
             "viewer": {

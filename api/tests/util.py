@@ -1,18 +1,35 @@
+import asyncio
+
 from faker import Faker
 from goduploader.db import session
+from goduploader.graphql.context import Context
 from goduploader.model import Account, Artwork, Illust, Tag
 
 fake = Faker()
 
 
-class MockContext:
-    def __init__(self, user):
-        self.user = user
+class GraphQLClient:
+    """HTTPを介さずにGraphQLのクエリを実行し、レスポンスのJSONと同じ形式の結果を返す"""
+
+    def __init__(self, schema):
+        self.schema = schema
+
+    def execute(self, query, variables=None, context=None):
+        result = asyncio.run(
+            self.schema.execute(
+                query,
+                variable_values=variables,
+                context_value=context or Context(),
+            )
+        )
+        response = {"data": result.data}
+        if result.errors:
+            response["errors"] = [error.formatted for error in result.errors]
+        return response
 
 
 def mock_context(kmcid=None):
-    user = Account.find_or_create_by_kmcid(kmcid)
-    return MockContext(user)
+    return Context(user=Account.find_or_create_by_kmcid(kmcid))
 
 
 def create_account(**args):

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<efde1c06b3b53a2805888ba71984d52b>>
+ * @generated SignedSource<<e4cc7ed9b8d4a006bd815b1902fc3fda>>
  * @lightSyntaxTransform
  */
 
@@ -19,8 +19,8 @@ export type ArtworkLikeList_likes$data = {
           readonly id: string;
           readonly kmcid: string;
         } | null | undefined;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
   readonly " $fragmentType": "ArtworkLikeList_likes";
 };

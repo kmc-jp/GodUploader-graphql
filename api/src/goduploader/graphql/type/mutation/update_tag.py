@@ -1,43 +1,50 @@
-import graphene
+from typing import Optional
+
 import sqlalchemy
+import strawberry
 from goduploader.db import session
+from goduploader.graphql.node import get_node
 from goduploader.graphql.type.tag import Tag
 from goduploader.model import Tag as TagModel
-from graphene import relay
 
 
-class UpdateTag(graphene.ClientIDMutation):
-    class Input:
-        id = graphene.ID(description="更新対象のタグのID", required=True)
-        name = graphene.String(description="更新後のタグの表記", required=True)
+@strawberry.input
+class UpdateTagInput:
+    id: strawberry.ID = strawberry.field(description="更新対象のタグのID")
+    name: str = strawberry.field(description="更新後のタグの表記")
+    client_mutation_id: Optional[str] = None
 
-    tag = graphene.Field(Tag)
 
-    @classmethod
-    def mutate_and_get_payload(cls, root, info, **input):
-        current_user = info.context.user
-        if current_user is None:
-            raise Exception("Please login")
+@strawberry.type
+class UpdateTagPayload:
+    tag: Optional[Tag]
+    client_mutation_id: Optional[str]
 
-        tag: TagModel = relay.Node.get_node_from_global_id(
-            info, input["id"], only_type=Tag
-        )
-        if not tag:
-            raise Exception("タグがありません")
 
-        if tag.edit_freezed:
-            raise Exception(f"タグ {tag.name} は編集できません")
+def update_tag(
+    info: strawberry.Info, input: UpdateTagInput
+) -> Optional[UpdateTagPayload]:
+    current_user = info.context.user
+    if current_user is None:
+        raise Exception("Please login")
 
-        new_name = input["name"]
+    tag: Optional[TagModel] = get_node(info, input.id, only_type=Tag)
+    if not tag:
+        raise Exception("タグがありません")
 
-        tag.name = new_name
-        tag.canonical_name = TagModel.canonicalize(new_name)
+    if tag.edit_freezed:
+        raise Exception(f"タグ {tag.name} は編集できません")
 
-        try:
-            session.commit()
-        except sqlalchemy.exc.IntegrityError:
-            # UNIQUE constraint failed
-            session.rollback()
-            raise Exception(f"タグ {new_name} が既にあります")
+    new_name = input.name
 
-        return UpdateTag(tag=tag)
+    tag.name = new_name
+    tag.canonical_name = TagModel.canonicalize(new_name)
+
+    try:
+        session.commit()
+    except sqlalchemy.exc.IntegrityError:
+        # UNIQUE constraint failed
+        session.rollback()
+        raise Exception(f"タグ {new_name} が既にあります")
+
+    return UpdateTagPayload(tag=tag, client_mutation_id=input.client_mutation_id)

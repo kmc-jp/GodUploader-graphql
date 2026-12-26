@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from graphene.relay.node import Node
+from strawberry.relay import to_base64
 from tests.util import create_artwork, create_illust
 
 
@@ -23,7 +23,7 @@ def test_url_fields(client):
     """
     result = client.execute(
         query,
-        variable_values={"id": Node.to_global_id("Illust", illust.id)},
+        variables={"id": to_base64("Illust", illust.id)},
     )
     assert result == {
         "data": {

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<1173dd23de2eca6e6ca5b5a5cab6daaf>>
+ * @generated SignedSource<<5f4c8f32b0128e7d9e34c7a12672851a>>
  * @lightSyntaxTransform
  */
 
@@ -18,16 +18,16 @@ export type IndexQuery$data = {
         readonly id: string;
         readonly kmcid: string;
         readonly name: string;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
   readonly safeArtworks: {
     readonly __id: string;
     readonly edges: ReadonlyArray<{
       readonly node: {
         readonly " $fragmentSpreads": FragmentRefs<"ArtworkListItem_artwork">;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
 };
 export type IndexQuery = {

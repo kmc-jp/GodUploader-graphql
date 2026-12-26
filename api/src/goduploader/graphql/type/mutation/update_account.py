@@ -1,22 +1,33 @@
-import graphene
+from typing import Optional
+
+import strawberry
 from goduploader.db import session
 from goduploader.graphql.type.account import Account
 
 
-class UpdateAccount(graphene.ClientIDMutation):
-    class Input:
-        name = graphene.String(description="更新後の表示名", required=True)
+@strawberry.input
+class UpdateAccountInput:
+    name: str = strawberry.field(description="更新後の表示名")
+    client_mutation_id: Optional[str] = None
 
-    account = graphene.Field(Account)
 
-    @classmethod
-    def mutate_and_get_payload(cls, root, info, **input):
-        current_user = info.context.user
-        if current_user is None:
-            raise Exception("Please login")
+@strawberry.type
+class UpdateAccountPayload:
+    account: Optional[Account]
+    client_mutation_id: Optional[str]
 
-        current_user.name = input["name"]
 
-        session.commit()
+def update_account(
+    info: strawberry.Info, input: UpdateAccountInput
+) -> Optional[UpdateAccountPayload]:
+    current_user = info.context.user
+    if current_user is None:
+        raise Exception("Please login")
 
-        return UpdateAccount(account=current_user)
+    current_user.name = input.name
+
+    session.commit()
+
+    return UpdateAccountPayload(
+        account=current_user, client_mutation_id=input.client_mutation_id
+    )

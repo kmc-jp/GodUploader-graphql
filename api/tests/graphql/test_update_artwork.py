@@ -4,7 +4,7 @@ from pathlib import Path
 from goduploader.config import app_config
 from goduploader.db import session
 from goduploader.model import Artwork, Illust, Tag
-from graphene.relay import Node
+from strawberry.relay import to_base64
 from goduploader.model.artwork import ArtworkRatingEnum
 from tests.util import create_account, create_artwork, mock_context
 from werkzeug.datastructures import FileStorage
@@ -40,13 +40,13 @@ def test_update_artwork_can_owner_only(client):
 
     result = client.execute(
         UPDATE_ARTWORK_QUERY,
-        variable_values={
-            "id": Node.to_global_id("Artwork", artwork.id),
+        variables={
+            "id": to_base64("Artwork", artwork.id),
             "title": "new title",
             "caption": "new caption",
             "tags": ["tag"],
         },
-        context_value=mock_context(kmcid=account_2.kmcid),
+        context=mock_context(kmcid=account_2.kmcid),
     )
     assert result["errors"][0]["message"] == "You cannot update this artwork"
 
@@ -62,14 +62,14 @@ def test_update_artwork_rating(client):
 
     client.execute(
         UPDATE_ARTWORK_QUERY,
-        variable_values={
-            "id": Node.to_global_id("Artwork", artwork.id),
+        variables={
+            "id": to_base64("Artwork", artwork.id),
             "title": "new title",
             "caption": "new caption",
             "tags": [],
             "rating": "r_18",
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
 
     after_artwork = session.query(Artwork).filter_by(id=artwork.id).first()
@@ -86,13 +86,13 @@ def test_update_artwork_tag(client):
 
     client.execute(
         UPDATE_ARTWORK_QUERY,
-        variable_values={
-            "id": Node.to_global_id("Artwork", artwork.id),
+        variables={
+            "id": to_base64("Artwork", artwork.id),
             "title": "new title",
             "caption": "new caption",
             "tags": ["tag_2"],
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
 
     tag_1 = session.query(Tag).filter_by(name="tag_1").first()
@@ -140,11 +140,11 @@ def create_artwork_with_illusts(account, filenames):
 def replace_illusts(client, account, artwork, replacements):
     return client.execute(
         REPLACE_ILLUST_QUERY,
-        variable_values={
-            "id": Node.to_global_id("Artwork", artwork.id),
+        variables={
+            "id": to_base64("Artwork", artwork.id),
             "illustReplacements": [
                 {
-                    "illustId": Node.to_global_id("Illust", illust.id),
+                    "illustId": to_base64("Illust", illust.id),
                     "file": FileStorage(
                         stream=BytesIO((DATA_DIR / source_file).read_bytes()),
                         filename=source_file,
@@ -153,7 +153,7 @@ def replace_illusts(client, account, artwork, replacements):
                 for illust, source_file in replacements
             ],
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
 
 
@@ -170,7 +170,7 @@ def test_update_artwork_replace_illust(client):
         for edge in result["data"]["updateArtwork"]["artwork"]["illusts"]["edges"]
     ]
     assert [node["id"] for node in nodes] == [
-        Node.to_global_id("Illust", id) for id in illust_ids
+        to_base64("Illust", id) for id in illust_ids
     ], "画像のIDと順番は変わらない"
     assert nodes[0]["filename"] == "1.png"
     assert nodes[2]["filename"] == "3.png"

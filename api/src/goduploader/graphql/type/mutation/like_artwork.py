@@ -1,36 +1,44 @@
-import graphene
+from typing import Optional
+
+import strawberry
 from goduploader.db import session
+from goduploader.graphql.node import get_node
 from goduploader.graphql.type.artwork import Artwork
 from goduploader.graphql.type.like import Like
 from goduploader.model import Like as LikeModel
-from graphene import relay
 
 
-class LikeArtwork(relay.ClientIDMutation):
-    class Input:
-        artwork_id = graphene.ID(description="「いいね」をする対象の作品ID", required=True)
+@strawberry.input
+class LikeArtworkInput:
+    artwork_id: strawberry.ID = strawberry.field(
+        description="「いいね」をする対象の作品ID"
+    )
+    client_mutation_id: Optional[str] = None
 
-    like = graphene.Field(Like)
 
-    @classmethod
-    def mutate_and_get_payload(cls, root, info, **input):
-        current_user = info.context.user
-        if current_user is None:
-            raise Exception("Please login")
+@strawberry.type
+class LikeArtworkPayload:
+    like: Optional[Like]
+    client_mutation_id: Optional[str]
 
-        artwork_id = input["artwork_id"]
-        artwork = relay.Node.get_node_from_global_id(
-            info, artwork_id, only_type=Artwork
-        )
-        if artwork is None:
-            raise Exception("Artwork not found")
 
-        like = LikeModel(
-            account_id=current_user.id,
-            artwork_id=artwork.id,
-        )
-        session.add(like)
+def like_artwork(
+    info: strawberry.Info, input: LikeArtworkInput
+) -> Optional[LikeArtworkPayload]:
+    current_user = info.context.user
+    if current_user is None:
+        raise Exception("Please login")
 
-        session.commit()
+    artwork = get_node(info, input.artwork_id, only_type=Artwork)
+    if artwork is None:
+        raise Exception("Artwork not found")
 
-        return LikeArtwork(like=like)
+    like = LikeModel(
+        account_id=current_user.id,
+        artwork_id=artwork.id,
+    )
+    session.add(like)
+
+    session.commit()
+
+    return LikeArtworkPayload(like=like, client_mutation_id=input.client_mutation_id)

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2a906c3626a4d7758fc5e767e21c2a23>>
+ * @generated SignedSource<<e0badbfd616608c79be3f22239de6ee9>>
  * @lightSyntaxTransform
  */
 
@@ -15,8 +15,8 @@ export type TagsQuery$data = {
       readonly node: {
         readonly artworksCount: number;
         readonly name: string;
-      } | null | undefined;
-    } | null | undefined>;
+      };
+    }>;
   } | null | undefined;
 };
 export type TagsQuery = {

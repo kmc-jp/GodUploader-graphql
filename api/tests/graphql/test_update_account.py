@@ -18,10 +18,10 @@ def test_update_account(client):
     """
     result = client.execute(
         mutation,
-        variable_values={
+        variables={
             "name": "new name",
         },
-        context_value=mock_context(kmcid=account_1.kmcid),
+        context=mock_context(kmcid=account_1.kmcid),
     )
     assert "errors" not in result
 

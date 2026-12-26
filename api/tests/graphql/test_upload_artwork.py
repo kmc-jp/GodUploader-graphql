@@ -4,7 +4,7 @@ from typing import List
 import pytest
 from goduploader.db import session
 from goduploader.model import Account, Artwork, Illust, Tag
-from graphene.relay.node import Node
+from strawberry.relay import from_base64, to_base64
 from mocket.plugins.httpretty import httpretty
 from tests.httpmock import TwitterAPIMock
 from tests.util import create_account, mock_context
@@ -47,7 +47,7 @@ def test_upload_artwork(client):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -60,7 +60,7 @@ def test_upload_artwork(client):
             "tags": ["tag"],
             "rating": "safe",
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "data" in result
     assert "errors" not in result
@@ -71,7 +71,7 @@ def test_upload_artwork(client):
     tag = session.query(Tag).filter_by(name="tag").first()
     assert tag.artworks_count == 1
 
-    _, uploaded_artwork_id = Node.from_global_id(
+    _, uploaded_artwork_id = from_base64(
         result["data"]["uploadArtwork"]["artwork"]["id"]
     )
     uploaded_artwork = session.query(Artwork).filter_by(id=uploaded_artwork_id).first()
@@ -102,7 +102,7 @@ def test_upload_artwork_filetype(client, source_file: str, can_upload: bool):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -114,7 +114,7 @@ def test_upload_artwork_filetype(client, source_file: str, can_upload: bool):
             "tags": ["tag"],
             "rating": "safe",
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert ("errors" not in result) == can_upload
 
@@ -125,7 +125,7 @@ def test_upload_artwork_share_option_shate_to_slack_none(client):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -139,7 +139,7 @@ def test_upload_artwork_share_option_shate_to_slack_none(client):
             "rating": "safe",
             "shareOption": "NONE",
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
 
@@ -152,7 +152,7 @@ def test_upload_artwork_share_option_shate_to_slack(client):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -167,7 +167,7 @@ def test_upload_artwork_share_option_shate_to_slack(client):
             "shareOption": "SHARE_TO_SLACK",
             "channelIds": ["C0000000001"],
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
 
@@ -182,7 +182,7 @@ def test_upload_artwork_share_option_shate_to_slack_with_image(client):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -197,7 +197,7 @@ def test_upload_artwork_share_option_shate_to_slack_with_image(client):
             "shareOption": "SHARE_TO_SLACK_WITH_IMAGE",
             "channelIds": ["C0000000001"],
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
 
@@ -214,7 +214,7 @@ def test_upload_artwork_share_option_share_to_slack_multiple_channels(client):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -229,7 +229,7 @@ def test_upload_artwork_share_option_share_to_slack_multiple_channels(client):
             "shareOption": "SHARE_TO_SLACK",
             "channelIds": ["C0000000001", "C0000000002"],
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
 
@@ -245,7 +245,7 @@ def _upload_with_channels(client, account, channel_ids):
 
     return client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -260,7 +260,7 @@ def _upload_with_channels(client, account, channel_ids):
             "shareOption": "SHARE_TO_SLACK",
             "channelIds": channel_ids,
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
 
 
@@ -312,7 +312,7 @@ def test_upload_artwork_twitter_share_option_false(client):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -328,7 +328,7 @@ def test_upload_artwork_twitter_share_option_false(client):
                 "share": False,
             },
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
 
@@ -340,7 +340,7 @@ def test_upload_artwork_twitter_share_option_true(client):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -356,7 +356,7 @@ def test_upload_artwork_twitter_share_option_true(client):
                 "share": True,
             },
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
     latest_requests = httpretty.latest_requests
@@ -373,7 +373,7 @@ def test_upload_artwork_twitter_share_option_true_username(client):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -390,7 +390,7 @@ def test_upload_artwork_twitter_share_option_true_username(client):
                 "username": "utgwkk",
             },
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" not in result
     latest_requests = httpretty.latest_requests
@@ -414,7 +414,7 @@ def test_upload_artwork_twitter_share_nsfw(client, rating):
 
     result = client.execute(
         UPLOAD_ARTWORK_QUERY,
-        variable_values={
+        variables={
             "files": [
                 FileStorage(
                     stream=open(upload_src, "rb"),
@@ -430,7 +430,7 @@ def test_upload_artwork_twitter_share_nsfw(client, rating):
                 "share": True,
             },
         },
-        context_value=mock_context(kmcid=account.kmcid),
+        context=mock_context(kmcid=account.kmcid),
     )
     assert "errors" in result
     assert result["errors"][0]["message"] == "年齢制限のある作品をTwitterに共有することはできません"

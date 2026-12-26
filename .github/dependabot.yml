@@ -86,8 +86,7 @@ updates:
     groups:
       graphql:
         patterns:
-          - "graphene*"
-          - "flask-graphql"
+          - "strawberry-*"
           - "sqlalchemy"
       flask:
         patterns:

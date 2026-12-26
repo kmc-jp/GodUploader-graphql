@@ -52,7 +52,7 @@ export type OptionalAccount = {
   artworksCount?: Account['artworksCount'] | undefined;
   comments?: Maybe<OptionalCommentConnection> | undefined;
   createdAt?: Account['createdAt'] | undefined;
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id?: Account['id'] | undefined;
   /** ログインユーザーかどうか */
   isYou?: Account['isYou'] | undefined;
@@ -74,11 +74,12 @@ export const defineAccountFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
+/** A connection to a list of items. */
 export type OptionalAccountConnection = {
   __typename?: 'AccountConnection';
-  /** Contains the nodes in this connection. */
-  edges?: Maybe<OptionalAccountEdge>[] | undefined;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges?: OptionalAccountEdge[] | undefined;
+  /** Pagination data for this connection */
   pageInfo?: OptionalPageInfo | undefined;
 };
 
@@ -93,13 +94,13 @@ export const defineAccountConnectionFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
-/** A Relay edge containing a `Account` and its cursor. */
+/** An edge in a connection. */
 export type OptionalAccountEdge = {
   __typename?: 'AccountEdge';
   /** A cursor for use in pagination */
   cursor?: AccountEdge['cursor'] | undefined;
   /** The item at the end of the edge */
-  node?: Maybe<OptionalAccount> | undefined;
+  node?: OptionalAccount | undefined;
 };
 
 /**
@@ -122,7 +123,7 @@ export type OptionalArtwork = {
   createdAt?: Artwork['createdAt'] | undefined;
   /** 作品の情報を編集できるかどうかを返す */
   editable?: Artwork['editable'] | undefined;
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id?: Artwork['id'] | undefined;
   illusts?: Maybe<OptionalIllustConnection> | undefined;
   likes?: Maybe<OptionalLikeConnection> | undefined;
@@ -149,11 +150,12 @@ export const defineArtworkFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
+/** A connection to a list of items. */
 export type OptionalArtworkConnection = {
   __typename?: 'ArtworkConnection';
-  /** Contains the nodes in this connection. */
-  edges?: Maybe<OptionalArtworkEdge>[] | undefined;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges?: OptionalArtworkEdge[] | undefined;
+  /** Pagination data for this connection */
   pageInfo?: OptionalPageInfo | undefined;
 };
 
@@ -168,13 +170,13 @@ export const defineArtworkConnectionFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
-/** A Relay edge containing a `Artwork` and its cursor. */
+/** An edge in a connection. */
 export type OptionalArtworkEdge = {
   __typename?: 'ArtworkEdge';
   /** A cursor for use in pagination */
   cursor?: ArtworkEdge['cursor'] | undefined;
   /** The item at the end of the edge */
-  node?: Maybe<OptionalArtwork> | undefined;
+  node?: OptionalArtwork | undefined;
 };
 
 /**
@@ -195,7 +197,7 @@ export type OptionalComment = {
   artwork?: Maybe<OptionalArtwork> | undefined;
   artworkId?: Comment['artworkId'] | undefined;
   createdAt?: Comment['createdAt'] | undefined;
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id?: Comment['id'] | undefined;
   text?: Comment['text'] | undefined;
   updatedAt?: Comment['updatedAt'] | undefined;
@@ -212,11 +214,12 @@ export const defineCommentFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
+/** A connection to a list of items. */
 export type OptionalCommentConnection = {
   __typename?: 'CommentConnection';
-  /** Contains the nodes in this connection. */
-  edges?: Maybe<OptionalCommentEdge>[] | undefined;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges?: OptionalCommentEdge[] | undefined;
+  /** Pagination data for this connection */
   pageInfo?: OptionalPageInfo | undefined;
 };
 
@@ -231,13 +234,13 @@ export const defineCommentConnectionFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
-/** A Relay edge containing a `Comment` and its cursor. */
+/** An edge in a connection. */
 export type OptionalCommentEdge = {
   __typename?: 'CommentEdge';
   /** A cursor for use in pagination */
   cursor?: CommentEdge['cursor'] | undefined;
   /** The item at the end of the edge */
-  node?: Maybe<OptionalComment> | undefined;
+  node?: OptionalComment | undefined;
 };
 
 /**
@@ -329,7 +332,7 @@ export type OptionalIllust = {
   artworkId?: Illust['artworkId'] | undefined;
   createdAt?: Illust['createdAt'] | undefined;
   filename?: Illust['filename'] | undefined;
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id?: Illust['id'] | undefined;
   imageUrl?: Illust['imageUrl'] | undefined;
   thumbnailUrl?: Illust['thumbnailUrl'] | undefined;
@@ -348,11 +351,12 @@ export const defineIllustFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
+/** A connection to a list of items. */
 export type OptionalIllustConnection = {
   __typename?: 'IllustConnection';
-  /** Contains the nodes in this connection. */
-  edges?: Maybe<OptionalIllustEdge>[] | undefined;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges?: OptionalIllustEdge[] | undefined;
+  /** Pagination data for this connection */
   pageInfo?: OptionalPageInfo | undefined;
 };
 
@@ -367,13 +371,13 @@ export const defineIllustConnectionFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
-/** A Relay edge containing a `Illust` and its cursor. */
+/** An edge in a connection. */
 export type OptionalIllustEdge = {
   __typename?: 'IllustEdge';
   /** A cursor for use in pagination */
   cursor?: IllustEdge['cursor'] | undefined;
   /** The item at the end of the edge */
-  node?: Maybe<OptionalIllust> | undefined;
+  node?: OptionalIllust | undefined;
 };
 
 /**
@@ -413,7 +417,7 @@ export type OptionalLike = {
   artwork?: Maybe<OptionalArtwork> | undefined;
   artworkId?: Like['artworkId'] | undefined;
   createdAt?: Like['createdAt'] | undefined;
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id?: Like['id'] | undefined;
   updatedAt?: Like['updatedAt'] | undefined;
 };
@@ -464,11 +468,12 @@ export const defineLikeArtworkPayloadFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
+/** A connection to a list of items. */
 export type OptionalLikeConnection = {
   __typename?: 'LikeConnection';
-  /** Contains the nodes in this connection. */
-  edges?: Maybe<OptionalLikeEdge>[] | undefined;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges?: OptionalLikeEdge[] | undefined;
+  /** Pagination data for this connection */
   pageInfo?: OptionalPageInfo | undefined;
 };
 
@@ -483,13 +488,13 @@ export const defineLikeConnectionFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
-/** A Relay edge containing a `Like` and its cursor. */
+/** An edge in a connection. */
 export type OptionalLikeEdge = {
   __typename?: 'LikeEdge';
   /** A cursor for use in pagination */
   cursor?: LikeEdge['cursor'] | undefined;
   /** The item at the end of the edge */
-  node?: Maybe<OptionalLike> | undefined;
+  node?: OptionalLike | undefined;
 };
 
 /**
@@ -532,10 +537,10 @@ export const defineMutationFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
-/** An object with an ID */
+/** An object with a Globally Unique ID */
 export type OptionalNode = OptionalAccount | OptionalArtwork | OptionalComment | OptionalIllust | OptionalLike | OptionalTag;
 
-/** The Relay compliant `PageInfo` type, containing data necessary to paginate this connection. */
+/** Information to aid in pagination. */
 export type OptionalPageInfo = {
   __typename?: 'PageInfo';
   /** When paginating forwards, the cursor to continue. */
@@ -611,7 +616,7 @@ export type OptionalTag = {
   canonicalName?: Tag['canonicalName'] | undefined;
   createdAt?: Tag['createdAt'] | undefined;
   editFreezed?: Tag['editFreezed'] | undefined;
-  /** The ID of the object. */
+  /** The Globally Unique ID of this object */
   id?: Tag['id'] | undefined;
   name?: Tag['name'] | undefined;
   updatedAt?: Tag['updatedAt'] | undefined;
@@ -628,11 +633,12 @@ export const defineTagFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
+/** A connection to a list of items. */
 export type OptionalTagConnection = {
   __typename?: 'TagConnection';
-  /** Contains the nodes in this connection. */
-  edges?: Maybe<OptionalTagEdge>[] | undefined;
-  /** Pagination data for this connection. */
+  /** Contains the nodes in this connection */
+  edges?: OptionalTagEdge[] | undefined;
+  /** Pagination data for this connection */
   pageInfo?: OptionalPageInfo | undefined;
 };
 
@@ -647,13 +653,13 @@ export const defineTagConnectionFactory: DefineTypeFactoryInterface<
   {}
 > = defineTypeFactory;
 
-/** A Relay edge containing a `Tag` and its cursor. */
+/** An edge in a connection. */
 export type OptionalTagEdge = {
   __typename?: 'TagEdge';
   /** A cursor for use in pagination */
   cursor?: TagEdge['cursor'] | undefined;
   /** The item at the end of the edge */
-  node?: Maybe<OptionalTag> | undefined;
+  node?: OptionalTag | undefined;
 };
 
 /**
@@ -689,6 +695,7 @@ export const defineTwitterShareOptionFactory: DefineTypeFactoryInterface<
 export type OptionalUpdateAccountInput = {
   __typename?: 'UpdateAccountInput';
   clientMutationId?: UpdateAccountInput['clientMutationId'] | undefined;
+  /** 更新後の表示名 */
   name?: UpdateAccountInput['name'] | undefined;
 };
 

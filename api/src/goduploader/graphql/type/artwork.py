@@ -1,50 +1,68 @@
-from typing import Optional
+from typing import TYPE_CHECKING, Annotated, Iterable, Optional
 
-import graphene
+import strawberry
 from goduploader.db import session
 from goduploader.graphql.dataloader import AccountLoader, get_loader
+from goduploader.graphql.mapper import mapper
 from goduploader.graphql.type.account import Account
-from goduploader.graphql.type.illust import Illust
-from goduploader.model.artwork import Account as AccountModel, ArtworkRatingEnum as ArtworkRatingEnumType
-from goduploader.model import Artwork as ArtworkModel
-from graphene import relay
-from graphene_sqlalchemy import SQLAlchemyObjectType
-from sqlalchemy.sql.expression import and_, desc
-
 from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
+from goduploader.graphql.type.illust import Illust
+from goduploader.graphql.type.tag import Tag
+from goduploader.model import Account as AccountModel
+from goduploader.model import Artwork as ArtworkModel
+from sqlalchemy.sql.expression import and_, desc
+from strawberry import relay
+
+if TYPE_CHECKING:
+    from goduploader.graphql.type.comment import Comment
+    from goduploader.graphql.type.like import Like
+
+LazyArtwork = Annotated["Artwork", strawberry.lazy("goduploader.graphql.type.artwork")]
+LazyComment = Annotated["Comment", strawberry.lazy("goduploader.graphql.type.comment")]
+LazyLike = Annotated["Like", strawberry.lazy("goduploader.graphql.type.like")]
 
 
-class Artwork(SQLAlchemyObjectType):
-    class Meta:
-        model = ArtworkModel
-        interfaces = (relay.Node,)
-        exclude_fields = ('rating',)
+@mapper.type(ArtworkModel)
+class Artwork(relay.Node):
+    # relay.Node が定義するグローバルIDを使う
+    __exclude__ = ["id"]
 
-    nsfw = graphene.Boolean(required=True)
+    @relay.connection(Optional[relay.ListConnection[Illust]])
+    def illusts(root: strawberry.Parent[ArtworkModel]) -> Iterable[Illust]:
+        return root.illusts
 
-    def resolve_nsfw(root: ArtworkModel, info):
-        return root.rating != ArtworkRatingEnumType.safe
+    @relay.connection(Optional[relay.ListConnection[LazyComment]])
+    def comments(root: strawberry.Parent[ArtworkModel]) -> Iterable[LazyComment]:
+        return root.comments
 
-    rating = ArtworkRatingEnum(required=True)
+    @relay.connection(Optional[relay.ListConnection[LazyLike]])
+    def likes(root: strawberry.Parent[ArtworkModel]) -> Iterable[LazyLike]:
+        return root.likes
 
-    def resolve_rating(root: ArtworkModel, info):
+    @relay.connection(Optional[relay.ListConnection[Tag]])
+    def tags(root: strawberry.Parent[ArtworkModel]) -> Iterable[Tag]:
+        return root.tags
+
+    @strawberry.field
+    async def account(
+        root: strawberry.Parent[ArtworkModel], info: strawberry.Info
+    ) -> Optional[Account]:
+        return await get_loader(info, AccountLoader).load(root.account_id)
+
+    @strawberry.field
+    def nsfw(root: strawberry.Parent[ArtworkModel]) -> bool:
+        return root.rating != ArtworkRatingEnum.safe
+
+    @strawberry.field
+    def rating(root: strawberry.Parent[ArtworkModel]) -> ArtworkRatingEnum:
         return root.rating
 
-    account = graphene.Field(Account)
-
-    def resolve_account(root: ArtworkModel, info):
-        return get_loader(info, AccountLoader).load(root.account_id)
-
-    top_illust = graphene.Field(Illust)
-
-    def resolve_top_illust(root: ArtworkModel, info):
+    @strawberry.field
+    def top_illust(root: strawberry.Parent[ArtworkModel]) -> Optional[Illust]:
         return root.top_illust
 
-    next_artwork = graphene.Field(
-        lambda: Artwork, description="この作品より1つ新しい、同じユーザーの作品を返す"
-    )
-
-    def resolve_next_artwork(root: ArtworkModel, info):
+    @strawberry.field(description="この作品より1つ新しい、同じユーザーの作品を返す")
+    def next_artwork(root: strawberry.Parent[ArtworkModel]) -> Optional[LazyArtwork]:
         return (
             session.query(ArtworkModel)
             .filter(
@@ -57,11 +75,10 @@ class Artwork(SQLAlchemyObjectType):
             .first()
         )
 
-    previous_artwork = graphene.Field(
-        lambda: Artwork, description="この作品より1つ古い、同じユーザーの作品を返す"
-    )
-
-    def resolve_previous_artwork(root: ArtworkModel, info):
+    @strawberry.field(description="この作品より1つ古い、同じユーザーの作品を返す")
+    def previous_artwork(
+        root: strawberry.Parent[ArtworkModel],
+    ) -> Optional[LazyArtwork]:
         return (
             session.query(ArtworkModel)
             .filter(
@@ -74,15 +91,8 @@ class Artwork(SQLAlchemyObjectType):
             .first()
         )
 
-    editable = graphene.Field(
-        graphene.Boolean, required=True, description="作品の情報を編集できるかどうかを返す"
-    )
-
-    def resolve_editable(root: ArtworkModel, info):
-        if not info.context:
-            # Requestオブジェクトが入っているのでここは通らないはず
-            return False
-
+    @strawberry.field(description="作品の情報を編集できるかどうかを返す")
+    def editable(root: strawberry.Parent[ArtworkModel], info: strawberry.Info) -> bool:
         user: Optional[AccountModel] = info.context.user
         if not user:
             return False

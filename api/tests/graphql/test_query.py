@@ -1,8 +1,11 @@
 from pathlib import Path
 
-import graphene
+import pytest
+from goduploader.db import session
+from goduploader.model import Account
 from goduploader.model.artwork import ArtworkRatingEnum
 from mocket.plugins.httpretty import httpretty
+from strawberry.relay import to_base64
 from tests.util import create_account, create_artwork, create_tag
 
 
@@ -174,16 +177,16 @@ def test_nodes(client):
         query,
         variables={
             "ids": [
-                graphene.Node.to_global_id("Account", account.id),
-                graphene.Node.to_global_id("Artwork", artwork.id),
+                to_base64("Account", account.id),
+                to_base64("Artwork", artwork.id),
             ]
         },
     )
     assert result == {
         "data": {
             "nodes": [
-                {"id": graphene.Node.to_global_id("Account", account.id)},
-                {"id": graphene.Node.to_global_id("Artwork", artwork.id)},
+                {"id": to_base64("Account", account.id)},
+                {"id": to_base64("Artwork", artwork.id)},
             ]
         }
     }
@@ -213,7 +216,7 @@ def test_all_tags(client):
                 "edges": [
                     {
                         "node": {
-                            "id": graphene.Node.to_global_id("Tag", tag.id)
+                            "id": to_base64("Tag", tag.id)
                         }
                     }
                 ]
@@ -240,7 +243,7 @@ def test_tag_by_name(client):
     assert result == {
         "data": {
             "tagByName": {
-                "id": graphene.Node.to_global_id("Tag", tag.id)
+                "id": to_base64("Tag", tag.id)
             }
         }
     }
@@ -264,7 +267,7 @@ def test_account_by_kmcid(client):
     assert result == {
         "data": {
             "accountByKmcid": {
-                "id": graphene.Node.to_global_id("Account", account.id)
+                "id": to_base64("Account", account.id)
             }
         }
     }
@@ -295,7 +298,7 @@ def test_active_accounts(client):
                 "edges": [
                     {
                         "node": {
-                            "id": graphene.Node.to_global_id("Account", account.id)
+                            "id": to_base64("Account", account.id)
                         }
                     }
                 ]
@@ -323,7 +326,94 @@ def test_artwork_by_folder_id(client):
     assert result == {
         "data": {
             "artworkByFolderId": {
-                "id": graphene.Node.to_global_id("Artwork", artwork.id),
+                "id": to_base64("Artwork", artwork.id),
             }
         }
     }
+
+
+@pytest.mark.parametrize(
+    "id",
+    [
+        to_base64("Artwork", 999),
+        to_base64("Artwork", "foo"),
+        to_base64("SlackChannel", 1),
+        to_base64("NoSuchType", 1),
+        "invalid",
+        "",
+    ],
+)
+def test_node_not_found(client, id):
+    """フロントエンドはnullが返ることを期待して「見つかりません」と表示している"""
+    result = client.execute(
+        "query ($id: ID!) { node(id: $id) { id } }", variables={"id": id}
+    )
+    assert result == {"data": {"node": None}}
+
+
+def test_connection_is_not_truncated(client):
+    """件数を指定しなかったときや、大きな件数を指定したときに、全件取得できる"""
+    session.add_all(Account(kmcid=f"user{i}", name=f"user{i}") for i in range(150))
+    session.commit()
+
+    result = client.execute(
+        """
+        {
+            all: accounts { edges { node { id } } }
+            first: accounts(first: 10000000) { edges { node { id } } }
+        }
+        """
+    )
+    assert "errors" not in result
+    # init_dbで作られるunknown_userを含む
+    assert len(result["data"]["all"]["edges"]) == 151
+    assert len(result["data"]["first"]["edges"]) == 151
+
+
+def test_relationship_pagination(client):
+    """リレーションのページングが、親ごとに独立して行われる"""
+    accounts = [create_account(kmcid=kmcid) for kmcid in ("foo", "bar")]
+    for i in range(5):
+        for account in accounts:
+            create_artwork(account=account, title=f"{account.kmcid}{i}")
+
+    query = """
+    query ($cursor: String) {
+        activeAccounts {
+            edges {
+                node {
+                    kmcid
+                    artworks(last: 2, before: $cursor) {
+                        edges { node { title } }
+                        pageInfo { hasPreviousPage startCursor }
+                    }
+                }
+            }
+        }
+    }
+    """
+
+    def fetch(cursor):
+        result = client.execute(query, variables={"cursor": cursor})
+        assert "errors" not in result
+        connections = {
+            edge["node"]["kmcid"]: edge["node"]["artworks"]
+            for edge in result["data"]["activeAccounts"]["edges"]
+        }
+        titles = {
+            kmcid: [edge["node"]["title"] for edge in connection["edges"]]
+            for kmcid, connection in connections.items()
+        }
+        return titles, connections["foo"]["pageInfo"]
+
+    titles, page_info = fetch(None)
+    assert titles == {"foo": ["foo3", "foo4"], "bar": ["bar3", "bar4"]}
+    assert page_info["hasPreviousPage"]
+
+    titles, page_info = fetch(page_info["startCursor"])
+    assert titles == {"foo": ["foo1", "foo2"], "bar": ["bar1", "bar2"]}
+    assert page_info["hasPreviousPage"]
+
+    titles, page_info = fetch(page_info["startCursor"])
+    assert titles == {"foo": ["foo0"], "bar": ["bar0"]}
+    assert not page_info["hasPreviousPage"]

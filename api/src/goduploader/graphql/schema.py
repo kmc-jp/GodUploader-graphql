@@ -1,14 +1,17 @@
-from goduploader.graphql.type.account import Account
-from goduploader.graphql.type.artwork import Artwork
-from goduploader.graphql.type.comment import Comment
-from goduploader.graphql.type.illust import Illust
-from goduploader.graphql.type.like import Like
+import strawberry
+from goduploader.graphql.mapper import mapper
 from goduploader.graphql.type.mutation import Mutation
 from goduploader.graphql.type.query import Query
-from goduploader.graphql.type.tag import Tag
-from graphene import Schema
+from strawberry.schema.config import StrawberryConfig
 
-__all__ = ["Account", "Artwork", "Comment", "Illust", "Like", "Tag"]
+mapper.finalize()
 
-
-schema = Schema(query=Query, mutation=Mutation)
+schema = strawberry.Schema(
+    query=Query,
+    mutation=Mutation,
+    config=StrawberryConfig(
+        # デフォルトでは一度に100件までしか取得できず、件数を指定しなかったときも100件で打ち切られる。
+        # 全件取得しているクエリがあるので、GraphQLのIntの最大値を指定して実質的に無制限にする
+        relay_max_results=2**31 - 1,
+    ),
+)

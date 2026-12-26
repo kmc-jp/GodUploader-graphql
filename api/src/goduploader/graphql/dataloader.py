@@ -1,58 +1,48 @@
-from typing import Type, TypeVar
+from typing import List, Optional, Type, TypeVar
 
+import strawberry
 from goduploader.db import session
 from goduploader.model import Account, Artwork, Illust
-from promise import Promise
-from promise.dataloader import DataLoader
+from strawberry.dataloader import DataLoader
 
 LoaderT = TypeVar("LoaderT", bound=DataLoader)
 
 
-class AccountLoader(DataLoader):
-    def batch_load_fn(self, keys):
-        accounts = {
-            account.id: account
-            for account in session.query(Account).filter(
-                Account.id.in_([k for k in keys])
-            )
-        }
-        return Promise.resolve([accounts.get(account_id) for account_id in keys])
+def _load_by_ids(model, ids: List[int]) -> list:
+    rows = {row.id: row for row in session.query(model).filter(model.id.in_(ids))}
+    return [rows.get(id) for id in ids]
 
 
-class ArtworkLoader(DataLoader):
-    def batch_load_fn(self, keys):
-        artworks = {
-            artwork.id: artwork
-            for artwork in session.query(Artwork).filter(
-                Artwork.id.in_([k for k in keys])
-            )
-        }
-        return Promise.resolve([artworks.get(artwork_id) for artwork_id in keys])
+class AccountLoader(DataLoader[int, Optional[Account]]):
+    def __init__(self):
+        super().__init__(load_fn=self._load)
+
+    @staticmethod
+    async def _load(keys: List[int]) -> List[Optional[Account]]:
+        return _load_by_ids(Account, keys)
 
 
-class IllustLoader(DataLoader):
-    def batch_load_fn(self, keys):
-        illust_by_id = {
-            illust.id: illust
-            for illust in session.query(Illust).filter(Illust.id.in_([k for k in keys]))
-        }
-        return Promise.resolve([illust_by_id.get(illust_id) for illust_id in keys])
+class ArtworkLoader(DataLoader[int, Optional[Artwork]]):
+    def __init__(self):
+        super().__init__(load_fn=self._load)
+
+    @staticmethod
+    async def _load(keys: List[int]) -> List[Optional[Artwork]]:
+        return _load_by_ids(Artwork, keys)
 
 
-def get_loader(info, loader_class: Type[LoaderT]) -> LoaderT:
-    """リクエストごとに1つだけ作られるDataLoaderを返す
+class IllustLoader(DataLoader[int, Optional[Illust]]):
+    def __init__(self):
+        super().__init__(load_fn=self._load)
 
-    DataLoaderは読み込んだ結果をキャッシュし続けるので、モジュール変数などに置いて
-    複数のリクエストで使い回すと、更新前の古いデータを返してしまう
-    """
-    context = info.context
-    if context is None:
-        # Webアプリケーションではリクエストが必ず入っているのでここは通らないはず
-        return loader_class()
+    @staticmethod
+    async def _load(keys: List[int]) -> List[Optional[Illust]]:
+        return _load_by_ids(Illust, keys)
 
-    loaders = getattr(context, "dataloaders", None)
-    if loaders is None:
-        loaders = context.dataloaders = {}
+
+def get_loader(info: strawberry.Info, loader_class: Type[LoaderT]) -> LoaderT:
+    """リクエストごとに1つだけ作られるDataLoaderを返す"""
+    loaders = info.context.dataloaders
     if loader_class not in loaders:
         loaders[loader_class] = loader_class()
     return loaders[loader_class]
