@@ -126,6 +126,15 @@ api -L -o "$TMPDIR/artifact.zip" "$ARTIFACT_URL"
 echo "Extracting..."
 unzip -q "$TMPDIR/artifact.zip" -d "$TMPDIR/extracted"
 
+# シンボリックリンクを公開すると、リンク先にあるサーバー上のファイルが読めてしまうことがある。
+# ビルド結果には通常のファイルとディレクトリしか含まれないはずなので、それ以外があれば中断する
+UNEXPECTED_FILES=$(find "$TMPDIR/extracted" ! -type f ! -type d)
+if [ -n "$UNEXPECTED_FILES" ]; then
+  echo "Artifact contains unexpected file types (e.g. symbolic links). Aborting." >&2
+  echo "$UNEXPECTED_FILES" >&2
+  exit 1
+fi
+
 mkdir -p "$DIST_DIR"
 echo "Syncing to $DIST_DIR..."
 rsync -av --delete-after "$TMPDIR/extracted/" "$DIST_DIR/"
