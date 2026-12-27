@@ -45,3 +45,21 @@ class Context:
         """
         async with self._db_lock:
             yield self._session
+
+    @asynccontextmanager
+    async def transaction(self) -> AsyncIterator[AsyncSession]:
+        """DBを更新するためのセッションを返す。途中で例外が起きたら変更を取り消す
+
+        1つのリクエストで複数のmutationを実行すると同じセッションが使われるので、
+        取り消さないと、失敗したmutationの変更が次のmutationで保存されてしまう
+        """
+        async with self.db() as session:
+            try:
+                yield session
+            except BaseException:
+                await session.rollback()
+                # 読み込み済みのモデルの属性は破棄されるので、後続のリゾルバから参照できるようにする
+                self.dataloaders.clear()
+                if self.user is not None:
+                    await session.refresh(self.user)
+                raise

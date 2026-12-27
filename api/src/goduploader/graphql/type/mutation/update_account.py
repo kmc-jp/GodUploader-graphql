@@ -27,7 +27,7 @@ async def update_account(
 
     validate_length("表示名", input.name, MAX_NAME_LENGTH)
 
-    async with info.context.db() as session:
+    async with info.context.transaction() as session:
         current_user.name = input.name
 
         await commit(session)

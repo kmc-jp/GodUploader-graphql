@@ -26,7 +26,7 @@ async def delete_artwork(
     if current_user is None:
         raise Exception("Please login")
 
-    async with info.context.db() as session:
+    async with info.context.transaction() as session:
         artwork: Optional[ArtworkModel] = await get_node(
             info, session, input.id, only_type=Artwork
         )
