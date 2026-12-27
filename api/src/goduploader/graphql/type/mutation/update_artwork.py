@@ -6,6 +6,7 @@ from goduploader.graphql.node import get_node
 from goduploader.graphql.type.artwork import Artwork
 from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
 from goduploader.graphql.type.illust import Illust
+from goduploader.graphql.type.mutation.artwork_validation import validate_artwork_texts
 from goduploader.image.store import read_image, store_image
 from goduploader.model.artwork import Artwork as ArtworkModel
 from goduploader.model.illust import Illust as IllustModel
@@ -46,6 +47,8 @@ async def update_artwork(
     current_user = info.context.user
     if current_user is None:
         raise Exception("Please login")
+
+    validate_artwork_texts(input.title, input.caption, input.tags)
 
     async with info.context.db() as session:
         artwork: Optional[ArtworkModel] = await get_node(

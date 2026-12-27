@@ -7,6 +7,7 @@ from urllib.parse import urljoin
 from goduploader.config import app_config
 from goduploader.model.base import Base
 from goduploader.model.relation import artwork_tag_relation
+from goduploader.text_limit import MAX_NAME_LENGTH, validate_length
 from sqlalchemy import Column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import relationship
@@ -98,6 +99,14 @@ class Tag(Base):
 
     @classmethod
     def validate_name(cls, name: str):
+        canonical_name = cls.canonicalize(name)
+        if not canonical_name:
+            raise TagNameValidationError("タグ名を入力してください")
+
+        # 「㍿」のように、正規化すると長くなる文字がある
+        validate_length("タグ名", name, MAX_NAME_LENGTH)
+        validate_length("タグ名", canonical_name, MAX_NAME_LENGTH)
+
         restricted_chars = ['#']
         for ch in restricted_chars:
             if ch in name:

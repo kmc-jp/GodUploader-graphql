@@ -37,6 +37,7 @@ async def update_tag(
             raise Exception(f"タグ {tag.name} は編集できません")
 
         new_name = input.name
+        TagModel.validate_name(new_name)
 
         tag.name = new_name
         tag.canonical_name = TagModel.canonicalize(new_name)

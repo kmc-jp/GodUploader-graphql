@@ -6,6 +6,7 @@ from goduploader.graphql.node import get_node
 from goduploader.graphql.type.artwork import Artwork
 from goduploader.graphql.type.comment import Comment
 from goduploader.model import Comment as CommentModel
+from goduploader.text_limit import MAX_TEXT_LENGTH, validate_length
 
 
 @strawberry.input
@@ -38,6 +39,7 @@ async def create_comment(
         text = input.text.strip()
         if not text:
             raise Exception("Comment text is required")
+        validate_length("コメント", text, MAX_TEXT_LENGTH)
 
         comment = CommentModel(
             account_id=current_user.id,
