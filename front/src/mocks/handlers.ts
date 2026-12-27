@@ -133,15 +133,29 @@ export const handlers = [
   api.query("TaggedArtworksQuery", async ({ variables }) => {
     const { artworks, tags } = await getDb();
     const tag = tags.find((t) => t.name === variables.tag) ?? null;
-    const tagged = tag
-      ? artworks.filter((a) =>
-          a.tags?.edges?.some((e) => e?.node?.name === variables.tag),
-        )
-      : [];
+    const tagged = artworks.filter((a) =>
+      a.tags?.edges?.some((e) => e?.node?.name === variables.tag),
+    );
     return HttpResponse.json({
       data: {
         tagByName: tag,
-        taggedArtworks: toConnection(tagged),
+        taggedArtworks: toPaginatedConnection(tagged, 40, null),
+      },
+    });
+  }),
+
+  api.query("TaggedArtworkListPaginationQuery", async ({ variables }) => {
+    const { artworks } = await getDb();
+    const tagged = artworks.filter((a) =>
+      a.tags?.edges?.some((e) => e?.node?.name === variables.tag),
+    );
+    return HttpResponse.json({
+      data: {
+        taggedArtworks: toPaginatedConnection(
+          tagged,
+          variables.count ?? 20,
+          variables.cursor,
+        ),
       },
     });
   }),

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<bc74f207260f4704107561c68b89c8c5>>
+ * @generated SignedSource<<04d37e6f8e0574ad5f94dceb298f80b5>>
  * @lightSyntaxTransform
  */
 
@@ -17,13 +17,7 @@ export type TaggedArtworksQuery$data = {
     readonly editFreezed: boolean;
     readonly " $fragmentSpreads": FragmentRefs<"UpdateTagModal_tag">;
   } | null | undefined;
-  readonly taggedArtworks: {
-    readonly edges: ReadonlyArray<{
-      readonly node: {
-        readonly " $fragmentSpreads": FragmentRefs<"ArtworkListItem_artwork">;
-      };
-    }>;
-  } | null | undefined;
+  readonly " $fragmentSpreads": FragmentRefs<"TaggedArtworks_artworks">;
 };
 export type TaggedArtworksQuery = {
   response: TaggedArtworksQuery$data;
@@ -52,12 +46,32 @@ v2 = {
   "name": "editFreezed",
   "storageKey": null
 },
-v3 = [
+v3 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "id",
+  "storageKey": null
+},
+v4 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "name",
+  "storageKey": null
+},
+v5 = [
+  {
+    "kind": "Literal",
+    "name": "first",
+    "value": 40
+  },
   {
     "kind": "Literal",
     "name": "sort",
     "value": [
-      "CREATED_AT_DESC"
+      "CREATED_AT_DESC",
+      "ID_DESC"
     ]
   },
   {
@@ -65,21 +79,7 @@ v3 = [
     "name": "tag",
     "variableName": "tag"
   }
-],
-v4 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "id",
-  "storageKey": null
-},
-v5 = {
-  "alias": null,
-  "args": null,
-  "kind": "ScalarField",
-  "name": "name",
-  "storageKey": null
-};
+];
 return {
   "fragment": {
     "argumentDefinitions": (v0/*:: as any*/),
@@ -105,42 +105,9 @@ return {
         "storageKey": null
       },
       {
-        "alias": null,
-        "args": (v3/*:: as any*/),
-        "concreteType": "ArtworkConnection",
-        "kind": "LinkedField",
-        "name": "taggedArtworks",
-        "plural": false,
-        "selections": [
-          {
-            "alias": null,
-            "args": null,
-            "concreteType": "ArtworkEdge",
-            "kind": "LinkedField",
-            "name": "edges",
-            "plural": true,
-            "selections": [
-              {
-                "alias": null,
-                "args": null,
-                "concreteType": "Artwork",
-                "kind": "LinkedField",
-                "name": "node",
-                "plural": false,
-                "selections": [
-                  {
-                    "args": null,
-                    "kind": "FragmentSpread",
-                    "name": "ArtworkListItem_artwork"
-                  }
-                ],
-                "storageKey": null
-              }
-            ],
-            "storageKey": null
-          }
-        ],
-        "storageKey": null
+        "args": null,
+        "kind": "FragmentSpread",
+        "name": "TaggedArtworks_artworks"
       }
     ],
     "type": "Query",
@@ -160,8 +127,8 @@ return {
         "name": "tagByName",
         "plural": false,
         "selections": [
+          (v3/*:: as any*/),
           (v4/*:: as any*/),
-          (v5/*:: as any*/),
           {
             "alias": null,
             "args": null,
@@ -175,7 +142,7 @@ return {
       },
       {
         "alias": null,
-        "args": (v3/*:: as any*/),
+        "args": (v5/*:: as any*/),
         "concreteType": "ArtworkConnection",
         "kind": "LinkedField",
         "name": "taggedArtworks",
@@ -197,7 +164,7 @@ return {
                 "name": "node",
                 "plural": false,
                 "selections": [
-                  (v4/*:: as any*/),
+                  (v3/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -234,7 +201,7 @@ return {
                         "name": "thumbnailUrl",
                         "storageKey": null
                       },
-                      (v4/*:: as any*/)
+                      (v3/*:: as any*/)
                     ],
                     "storageKey": null
                   },
@@ -246,12 +213,51 @@ return {
                     "name": "account",
                     "plural": false,
                     "selections": [
-                      (v5/*:: as any*/),
-                      (v4/*:: as any*/)
+                      (v4/*:: as any*/),
+                      (v3/*:: as any*/)
                     ],
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "__typename",
                     "storageKey": null
                   }
                 ],
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "cursor",
+                "storageKey": null
+              }
+            ],
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "concreteType": "PageInfo",
+            "kind": "LinkedField",
+            "name": "pageInfo",
+            "plural": false,
+            "selections": [
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "endCursor",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "hasNextPage",
                 "storageKey": null
               }
             ],
@@ -259,20 +265,32 @@ return {
           }
         ],
         "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": (v5/*:: as any*/),
+        "filters": [
+          "tag",
+          "sort"
+        ],
+        "handle": "connection",
+        "key": "TaggedArtworks_taggedArtworks",
+        "kind": "LinkedHandle",
+        "name": "taggedArtworks"
       }
     ]
   },
   "params": {
-    "cacheID": "16b47ea429d83bed5d42d503302f946e",
+    "cacheID": "b852140486a5d498ddf5d186f358e786",
     "id": null,
     "metadata": {},
     "name": "TaggedArtworksQuery",
     "operationKind": "query",
-    "text": "query TaggedArtworksQuery(\n  $tag: String!\n) {\n  tagByName(name: $tag) {\n    ...UpdateTagModal_tag\n    editFreezed\n    id\n  }\n  taggedArtworks(tag: $tag, sort: [CREATED_AT_DESC]) {\n    edges {\n      node {\n        ...ArtworkListItem_artwork\n        id\n      }\n    }\n  }\n}\n\nfragment ArtworkListItem_artwork on Artwork {\n  id\n  title\n  caption\n  nsfw\n  topIllust {\n    thumbnailUrl\n    id\n  }\n  account {\n    name\n    id\n  }\n}\n\nfragment UpdateTagModal_tag on Tag {\n  id\n  name\n  canonicalName\n}\n"
+    "text": "query TaggedArtworksQuery(\n  $tag: String!\n) {\n  tagByName(name: $tag) {\n    ...UpdateTagModal_tag\n    editFreezed\n    id\n  }\n  ...TaggedArtworks_artworks\n}\n\nfragment ArtworkListItem_artwork on Artwork {\n  id\n  title\n  caption\n  nsfw\n  topIllust {\n    thumbnailUrl\n    id\n  }\n  account {\n    name\n    id\n  }\n}\n\nfragment TaggedArtworks_artworks on Query {\n  taggedArtworks(tag: $tag, first: 40, sort: [CREATED_AT_DESC, ID_DESC]) {\n    edges {\n      node {\n        ...ArtworkListItem_artwork\n        id\n        __typename\n      }\n      cursor\n    }\n    pageInfo {\n      endCursor\n      hasNextPage\n    }\n  }\n}\n\nfragment UpdateTagModal_tag on Tag {\n  id\n  name\n  canonicalName\n}\n"
   }
 };
 })();
 
-(node as any).hash = "6bc50170ae2689f15ab98960198b8d70";
+(node as any).hash = "0fa6151cdd0d1f18556927e9a97fd697";
 
 export default node;
