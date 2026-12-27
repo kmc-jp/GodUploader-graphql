@@ -5,7 +5,6 @@ import React, {
   useState,
   useTransition,
 } from "react";
-import { Helmet } from "react-helmet";
 import {
   useLocation,
   useNavigate as useRouterNavigate,
@@ -45,9 +44,6 @@ export const App: React.FC = () => {
   return (
     <NavigationContext.Provider value={navigate}>
       <div className="App">
-        <Helmet>
-          <title>God Illust Uploader</title>
-        </Helmet>
         {isPending ? <LoadingOverlay /> : null}
         <Header />
         <div className="container">

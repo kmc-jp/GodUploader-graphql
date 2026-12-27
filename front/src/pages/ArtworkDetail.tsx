@@ -1,7 +1,6 @@
 import clsx from "clsx";
 import React, { Fragment, useMemo } from "react";
 import { Card } from "react-bootstrap";
-import { Helmet } from "react-helmet";
 import { graphql } from "react-relay";
 import { useLazyLoadQuery } from "react-relay";
 import { useParams } from "react-router";
@@ -14,6 +13,7 @@ import { DeleteArtworkButton } from "../components/ArtworkDetail/DeleteArtworkBu
 import { IllustCarousel } from "../components/ArtworkDetail/IllustCarousel";
 import { UpdateArtworkModal } from "../components/ArtworkDetail/UpdateArtworkForm";
 import { Link } from "../components/Link";
+import { PageTitle } from "../components/PageTitle";
 import { ShareButton } from "../components/ShareButton";
 import { SuspenseImage } from "../components/SuspenseImage";
 import {
@@ -146,11 +146,9 @@ const ArtworkDetail: React.FC = () => {
 
   return (
     <div>
-      <Helmet>
-        <title>
-          {`${artwork.title} - ${artwork.account?.name}のイラスト - God Illust Uploader`}
-        </title>
-      </Helmet>
+      <PageTitle
+        title={`${artwork.title} - ${artwork.account?.name}のイラスト`}
+      />
       <Card>
         <Card.Header className="text-center">
           <h2>{artwork.title}</h2>
