@@ -1,3 +1,6 @@
+from datetime import datetime
+
+
 import pytest
 from tests.db import session
 from goduploader.model import Account
@@ -400,3 +403,31 @@ def test_relationship_pagination(client):
     titles, page_info = fetch(page_info["startCursor"])
     assert titles == {"foo": ["foo0"], "bar": ["bar0"]}
     assert not page_info["hasPreviousPage"]
+
+
+def test_tagged_artworks_pagination(client):
+    """作成日時が同じ作品があっても、重複や抜けなくページングできる"""
+    created_at = datetime(2021, 1, 1)
+    artworks = [create_artwork(tags=["foo"], created_at=created_at) for _ in range(5)]
+    query = """
+    query ($after: String) {
+        taggedArtworks(
+            tag: "foo", first: 2, after: $after, sort: [CREATED_AT_DESC, ID_DESC]
+        ) {
+            edges { node { id } }
+            pageInfo { endCursor hasNextPage }
+        }
+    }
+    """
+
+    ids = []
+    after = None
+    for has_next_page in (True, True, False):
+        result = client.execute(query, variables={"after": after})
+        assert "errors" not in result
+        connection = result["data"]["taggedArtworks"]
+        ids += [edge["node"]["id"] for edge in connection["edges"]]
+        after = connection["pageInfo"]["endCursor"]
+        assert connection["pageInfo"]["hasNextPage"] == has_next_page
+
+    assert ids == [to_base64("Artwork", a.id) for a in reversed(artworks)]

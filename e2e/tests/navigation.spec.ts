@@ -201,6 +201,19 @@ test.describe("ページ遷移", () => {
     ).toBeVisible();
   });
 
+  for (const { tag, mode } of [
+    { tag: "R-18", mode: "r_18" },
+    { tag: "R-18G", mode: "r_18g" },
+  ]) {
+    test(`${tag} のタグページから、同じ年齢制限の一覧にリダイレクトされる`, async ({
+      page,
+    }) => {
+      await page.goto(`/tagged_artworks/${tag}`);
+      await expect(page).toHaveURL(`/artworks?mode=${mode}`);
+      await expect(page.locator("#rating-select")).toHaveValue(mode);
+    });
+  }
+
   test("アップロード後に戻ると、アップロード画面ではなく元のページに戻る", async ({
     page,
     uploadArtwork,

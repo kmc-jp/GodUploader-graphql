@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test, uniqueSuffix } from "../helpers/fixtures";
 import { seedArtworks } from "../helpers/seed";
 
-// フロントエンドのページング設定 (front/src/pages/UserDetail.tsx, RecentArtworks.tsx)
+// フロントエンドのページング設定 (front/src/pages/UserDetail.tsx, RecentArtworks.tsx, TaggedArtworks.tsx)
 const INITIAL_COUNT = 40;
 const PAGE_SIZE = 20;
 
@@ -92,6 +92,35 @@ test.describe("一覧の無限スクロール", () => {
     expect(loadedTitles.slice(0, INITIAL_COUNT + 5)).toEqual(
       titlesDesc(prefix, total, 1),
     );
+  });
+
+  test("タグ別の作品一覧で、スクロールするとそのタグの続きの作品だけが読み込まれる", async ({
+    page,
+    baseURL,
+  }) => {
+    const suffix = uniqueSuffix();
+    const tag = `無限スクロール${suffix}`;
+    const prefix = `タグ一覧 ${suffix}`;
+    const total = INITIAL_COUNT + PAGE_SIZE + 5; // 40件 → 60件 → 65件 の3段階で読み込まれる
+    await seedArtworks(page.request, baseURL!, total, prefix, { tags: [tag] });
+    // 別のタグの作品が最新でも、一覧には出てこない
+    const otherPrefix = `別のタグ ${suffix}`;
+    await seedArtworks(page.request, baseURL!, 2, otherPrefix, {
+      tags: [`別${suffix}`],
+    });
+
+    await page.goto(`/tagged_artworks/${encodeURIComponent(tag)}`);
+    const titles = page.getByRole("heading", { level: 3 });
+    const loader = page.getByTestId("infinite-scroll-loader");
+    await expect(titles).toHaveText(titlesDesc(prefix, total, total - 39));
+    await expect(loader).toBeVisible();
+
+    await scrollToLoadMore(page, "TaggedArtworkListPaginationQuery");
+    await expect(titles).toHaveText(titlesDesc(prefix, total, total - 59));
+
+    await scrollToLoadMore(page, "TaggedArtworkListPaginationQuery");
+    await expect(titles).toHaveText(titlesDesc(prefix, total, 1));
+    await expect(loader).toBeHidden();
   });
 
   test("年齢制限で絞り込んだ一覧では、続きの読み込みもその年齢制限の作品だけになる", async ({
