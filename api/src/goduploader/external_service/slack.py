@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
+from html import escape
 from typing import List, Optional
 
 from cacheout import Cache
@@ -38,6 +39,17 @@ def _build_web_client():
         token=app_config.slack_token, base_url=app_config.slack_api_base_url
     )
 
+
+def _escape(text: str) -> str:
+    """
+    利用者が入力した文字列が、Slackのリンクやメンションの記法として解釈されないようにする
+
+    エスケープするのは `&` `<` `>` の3文字だけでよい
+    https://docs.slack.dev/messaging/formatting-message-text/
+    """
+    return escape(text, quote=False)
+
+
 async def share_to_slack(
     artwork_info: ArtworkSlackInfo, share_option=ShareOption.NONE, channel_id=None
 ):
@@ -46,11 +58,13 @@ async def share_to_slack(
 
     image_url = artwork_info.image_url
 
-    text = f"<{artwork_info.artwork_url}|*{artwork_info.title}*>"
+    text = f"<{artwork_info.artwork_url}|*{_escape(artwork_info.title)}*>"
     if artwork_info.caption:
-        text += f"\n{artwork_info.caption}"
+        text += f"\n{_escape(artwork_info.caption)}"
     if len(artwork_info.tags) > 0:
-        tag_links = " ".join([f"<{t.artworks_url}|#{t.name}>" for t in artwork_info.tags])
+        tag_links = " ".join(
+            [f"<{t.artworks_url}|#{_escape(t.name)}>" for t in artwork_info.tags]
+        )
         text += f"\n{tag_links}"
 
     blocks = [
@@ -67,6 +81,7 @@ async def share_to_slack(
             {
                 "type": "image",
                 "image_url": image_url,
+                # alt_textはプレーンテキストとして扱われるので、エスケープしない
                 "alt_text": artwork_info.title,
             },
         )
@@ -74,7 +89,7 @@ async def share_to_slack(
     data = {
         "username": "GodIllustUploader",
         "icon_emoji": ":godicon:",
-        "text": f"{artwork_info.account_name}が新たな絵をアップロードなさいました！",
+        "text": f"{_escape(artwork_info.account_name)}が新たな絵をアップロードなさいました！",
         "attachments": [
             {
                 "blocks": blocks,
