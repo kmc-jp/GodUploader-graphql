@@ -2,6 +2,9 @@ from PIL import Image, ImageSequence
 
 THUMBNAIL_HEIGHT = 186
 
+# 極端に横長のアニメーションで、縮小後のフレームが大きくなりすぎないようにするための上限
+ANIMATED_THUMBNAIL_MAX_WIDTH = THUMBNAIL_HEIGHT * 4
+
 
 def generate_thumbnail(illust_path, thumbnail_path):
     if _is_animated_gif(illust_path):
@@ -33,7 +36,13 @@ def _generate_animated_thumbnail(illust_path, thumbnail_path):
         for frame in ImageSequence.Iterator(img):
             resized = frame.copy()
             resized.thumbnail(
-                (THUMBNAIL_HEIGHT * resized.width // resized.height, THUMBNAIL_HEIGHT),
+                (
+                    min(
+                        THUMBNAIL_HEIGHT * resized.width // resized.height,
+                        ANIMATED_THUMBNAIL_MAX_WIDTH,
+                    ),
+                    THUMBNAIL_HEIGHT,
+                ),
                 resample=Image.Resampling.HAMMING,
             )
             frames.append(resized)
