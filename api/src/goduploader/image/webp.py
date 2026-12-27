@@ -18,21 +18,19 @@ def _generate_normal_webp(illust_path, webp_path):
 
 
 def _generate_animated_webp(illust_path, webp_path):
-    # アニメーションGIFの各フレームを取り出してアニメーションWebPとして保存する。
-    # ImageSequence.Iteratorでフレームを順に取り出し、durationを収集する。
-    # save_all=Trueとappend_imagesを使うことで全フレームをまとめて書き出す。
+    # アニメーションGIFをアニメーションWebPとして保存する。
+    # 全フレームを展開して持つと大量のメモリを使うので、先にdurationだけを収集しておき、
+    # save_all=Trueで元の画像を渡して、Pillowに1フレームずつ読み込ませる。
     with Image.open(illust_path) as img:
-        frames = []
-        durations = []
-        for frame in ImageSequence.Iterator(img):
-            frames.append(frame.copy())
-            durations.append(frame.info.get("duration", 100))
+        durations = [
+            frame.info.get("duration", 100) for frame in ImageSequence.Iterator(img)
+        ]
+        img.seek(0)
 
-        frames[0].save(
+        img.save(
             webp_path,
             format="webp",
             save_all=True,
-            append_images=frames[1:],
             lossless=True,
             duration=durations,
             loop=img.info.get("loop", 0),

@@ -4,6 +4,7 @@ from typing import List
 
 import pytest
 from tests.db import session
+from goduploader.config import app_config
 from goduploader.model import Account, Artwork, Illust, Tag
 from strawberry.relay import from_base64, to_base64
 from mocket.plugins.httpretty import httpretty
@@ -117,6 +118,31 @@ def test_upload_artwork_filetype(client, source_file: str, can_upload: bool):
         context=mock_context(kmcid=account.kmcid),
     )
     assert ("errors" not in result) == can_upload
+
+
+def test_upload_artwork_too_large_image_is_not_stored(client, monkeypatch):
+    monkeypatch.setattr("goduploader.image.limit.MAX_PIXELS", 1)
+    account = create_account()
+
+    result = client.execute(
+        UPLOAD_ARTWORK_QUERY,
+        variables={
+            "files": [
+                UploadFile(
+                    file=open(Path(__file__).parent.parent / "data" / "me.png", "rb"),
+                    filename="me.png",
+                )
+            ],
+            "title": "title",
+            "caption": "caption",
+            "tags": ["tag"],
+            "rating": "safe",
+        },
+        context=mock_context(kmcid=account.kmcid),
+    )
+    assert "画像が大きすぎます" in result["errors"][0]["message"]
+    assert session.query(Artwork).count() == 0
+    assert [p for p in Path(app_config.public_folder).rglob("*") if p.is_file()] == []
 
 
 def test_upload_artwork_share_option_shate_to_slack_none(client, slack_api):
