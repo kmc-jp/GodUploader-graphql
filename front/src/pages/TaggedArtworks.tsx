@@ -21,7 +21,7 @@ export const TaggedArtworks: React.FC = () => {
   }
 
   if (decodedTag === "R-18G") {
-    return <Navigate to="/artworks?mode=r_18" replace />;
+    return <Navigate to="/artworks?mode=r_18g" replace />;
   }
 
   return <Inner tag={decodedTag} />;
