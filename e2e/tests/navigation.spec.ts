@@ -4,6 +4,7 @@ import {
   uniqueSuffix,
   uploadArtwork as uploadArtworkOn,
 } from "../helpers/fixtures";
+import { seedArtwork } from "../helpers/seed";
 
 /** 作品詳細ページのURL (/artwork/:id) からDB上の作品ID (旧URLの folder_id) を取り出す */
 const folderIdFromArtworkURL = (url: string): number => {
@@ -144,6 +145,48 @@ test.describe("ページ遷移", () => {
     await expect(
       page.getByRole("heading", { name: `${kmcid}の作品置場` }),
     ).toBeVisible();
+  });
+
+  test("記号を含むタグのリンクから、そのタグの作品一覧に遷移できる", async ({
+    page,
+    baseURL,
+  }) => {
+    const suffix = uniqueSuffix();
+    const tags = [
+      `100%${suffix}`,
+      `%23${suffix}`,
+      `a/b?c=d&e ${suffix}`,
+      // エンコードしないと、別のサイトへのリンクとして解釈される
+      `../\t/example.com/${suffix}`,
+    ];
+    const title = `記号のタグ ${suffix}`;
+    const id = await seedArtwork(page.request, baseURL!, { title, tags });
+
+    for (const from of [`/artwork/${id}`, "/tags"]) {
+      for (const tag of tags) {
+        await page.goto(from);
+        const link = page.locator('a[href*="/tagged_artworks/"]').filter({
+          hasText: `#${tag}`,
+        });
+        const expectedURL = new URL(
+          `/tagged_artworks/${encodeURIComponent(tag)}`,
+          baseURL,
+        ).href;
+        // 新しいタブで開いたときに使われる、ブラウザが解釈したリンク先
+        expect(
+          await link.evaluate((a) => (a as HTMLAnchorElement).href),
+        ).toBe(expectedURL);
+
+        await link.click();
+        await expect(page).toHaveURL(expectedURL);
+        const artwork = page.getByRole("link", { name: title, exact: true });
+        await expect(artwork).toBeVisible();
+
+        // URLを直接開いた場合
+        await page.reload();
+        await expect(artwork).toBeVisible();
+      }
+    }
   });
 
   test("トップページの「もっと見る」から最新の絵の一覧に遷移し、年齢制限で絞り込める", async ({

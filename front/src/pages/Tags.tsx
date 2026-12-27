@@ -4,6 +4,7 @@ import { graphql } from "react-relay";
 import { useLazyLoadQuery } from "react-relay";
 
 import { Link } from "../components/Link";
+import { taggedArtworksPath } from "../util";
 import { TagsQuery } from "./__generated__/TagsQuery.graphql";
 
 export const Tags: React.FC = () => {
@@ -40,7 +41,7 @@ export const Tags: React.FC = () => {
               return (
                 <div key={i} className="py-1">
                   <Link
-                    to={`/tagged_artworks/${node.name}`}
+                    to={taggedArtworksPath(node.name)}
                     type="button"
                     className="btn btn-outline-secondary text-center w-100 d-flex justify-content-between flex-fill"
                   >

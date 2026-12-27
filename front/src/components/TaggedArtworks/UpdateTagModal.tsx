@@ -7,6 +7,7 @@ import { PayloadError } from "relay-runtime";
 
 import { ModalForm } from "../../components/ModalForm";
 import { commitUpdateTagMutation } from "../../mutation/UpdateTag";
+import { taggedArtworksPath } from "../../util";
 import { UpdateTagModal_tag$key } from "./__generated__/UpdateTagModal_tag.graphql";
 
 interface UpdateTagModalProps {
@@ -56,12 +57,9 @@ export const UpdateTagModal: React.FC<UpdateTagModalProps> = ({ tagKey }) => {
           }
 
           setShow(false);
-          navigate(
-            `/tagged_artworks/${encodeURIComponent(
-              response.updateTag?.tag?.name ?? "",
-            )}`,
-            { replace: true },
-          );
+          navigate(taggedArtworksPath(response.updateTag?.tag?.name ?? ""), {
+            replace: true,
+          });
         },
       });
     },

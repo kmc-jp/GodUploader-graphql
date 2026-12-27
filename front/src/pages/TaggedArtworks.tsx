@@ -12,19 +12,18 @@ import { TaggedArtworksQuery } from "./__generated__/TaggedArtworksQuery.graphql
 import { TaggedArtworks_artworks$key } from "./__generated__/TaggedArtworks_artworks.graphql";
 
 export const TaggedArtworks: React.FC = () => {
+  // パーセントエンコードされた文字は、useParamsが返す時点でデコードされている
   const { tag = "" } = useParams<{ tag: string }>();
-  // NOTE: # などの文字列がパーセントエンコードされているのでデコードしておく
-  const decodedTag = decodeURIComponent(tag);
 
-  if (decodedTag === "R-18") {
+  if (tag === "R-18") {
     return <Navigate to="/artworks?mode=r_18" replace />;
   }
 
-  if (decodedTag === "R-18G") {
+  if (tag === "R-18G") {
     return <Navigate to="/artworks?mode=r_18g" replace />;
   }
 
-  return <Inner tag={decodedTag} />;
+  return <Inner tag={tag} />;
 };
 
 const Inner: React.FC<{ tag: string }> = ({ tag }) => {

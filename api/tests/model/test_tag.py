@@ -6,9 +6,20 @@ from goduploader.model import Tag
 from goduploader.db import Session
 
 
-def test_artwork_url():
-    tag = Tag(id=1, name="tag")
-    assert tag.artworks_url == f"http://localhost:3000/test/tagged_artworks/tag"
+@pytest.mark.parametrize(
+    "name, path",
+    [
+        ("tag", "tag"),
+        ("日本語", "日本語"),
+        ("100%", "100%25"),
+        ("a/b?c=d&e f", "a%2Fb%3Fc%3Dd%26e%20f"),
+        ("../../x", "..%2F..%2Fx"),
+        ("a>|b", "a%3E%7Cb"),
+    ],
+)
+def test_artwork_url(name, path):
+    tag = Tag(id=1, name=name)
+    assert tag.artworks_url == f"http://localhost:3000/test/tagged_artworks/{path}"
 
 
 def find_or_create(tag_names):
