@@ -419,4 +419,248 @@ describe("UploadArtwork", () => {
       expect(addButton).toBeDisabled();
     });
   });
+
+  // -------------------------------------------------------------------------
+  // 画像の追加・削除
+  // -------------------------------------------------------------------------
+
+  describe("画像", () => {
+    const deleteButtons = () =>
+      screen.getAllByRole("button", { name: "この画像を削除する" });
+
+    it("画像を追加・削除すると、残った画像だけが順番どおりに送信される", async () => {
+      const { environment } = renderUploadArtwork();
+      const executeMutation = vi.spyOn(environment, "executeMutation");
+      await setupForm(); // 1枚目
+      const [second, third, fourth] = ["2.png", "3.png", "4.png"].map((name) =>
+        makeImageFile(name),
+      );
+      fireEvent.change(document.getElementById("file")!, {
+        target: { files: [second, third] },
+      });
+      attachFile(fourth);
+      expect(deleteButtons()).toHaveLength(4);
+
+      await userEvent.click(deleteButtons()[2]);
+      await userEvent.click(deleteButtons()[0]);
+      expect(deleteButtons()).toHaveLength(2);
+
+      await submitAndResolve(environment, (vars) => {
+        expect(vars).toMatchObject({ input: { files: [null, null] } });
+      });
+      const { uploadables } = executeMutation.mock.calls[0][0];
+      expect(Object.keys(uploadables!)).toHaveLength(2);
+      expect(uploadables!["variables.input.files.0"]).toBe(second);
+      expect(uploadables!["variables.input.files.1"]).toBe(fourth);
+    });
+
+    it("全ての画像を削除すると送信できなくなる", async () => {
+      renderUploadArtwork();
+      await setupForm();
+      const submit = screen.getByRole("button", { name: "アップロードする" });
+      expect(submit).toBeEnabled();
+      await userEvent.click(deleteButtons()[0]);
+      expect(submit).toBeDisabled();
+    });
+
+    it("合計サイズが上限を超えると送信できず、減らすと送信できる", async () => {
+      renderUploadArtwork();
+      await setupForm();
+      const submit = screen.getByRole("button", { name: "アップロードする" });
+      const message = "アップロードするファイルのサイズが大きすぎます";
+      const large = makeImageFile("large.png");
+      Object.defineProperty(large, "size", { value: 38 * 1024 * 1024 });
+
+      attachFile(large);
+      expect(screen.getByText(message)).toBeInTheDocument();
+      expect(submit).toBeDisabled();
+
+      await userEvent.click(deleteButtons()[1]);
+      expect(screen.queryByText(message)).not.toBeInTheDocument();
+      expect(submit).toBeEnabled();
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // 必須項目
+  // -------------------------------------------------------------------------
+
+  it("タイトルか年齢制限が未入力のときは送信できない", async () => {
+    const { environment } = renderUploadArtwork();
+    const executeMutation = vi.spyOn(environment, "executeMutation");
+    const submit = await screen.findByRole("button", {
+      name: "アップロードする",
+    });
+    attachFile(makeImageFile());
+
+    const title = screen.getByRole("textbox", { name: /タイトル/ });
+    await userEvent.type(title, "テスト作品");
+    await userEvent.click(submit);
+    expect(executeMutation).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("radio", { name: "全年齢" }));
+    await userEvent.clear(title);
+    await userEvent.click(submit);
+    expect(executeMutation).not.toHaveBeenCalled();
+
+    await userEvent.type(title, "テスト作品");
+    await userEvent.click(submit);
+    await waitFor(() => expect(executeMutation).toHaveBeenCalledTimes(1));
+  });
+
+  // -------------------------------------------------------------------------
+  // タグ
+  // -------------------------------------------------------------------------
+
+  it("タグを削除ボタンと Backspace で取り消せる", async () => {
+    const { environment } = renderUploadArtwork();
+    await setupForm();
+    const tagsInput = document.getElementById("tags") as HTMLInputElement;
+    await userEvent.type(tagsInput, "風景{Enter}夜{Enter}海{Enter}");
+
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Close" })[0], // 風景
+    );
+    // 最後のタグが入力欄に戻り、書き直せる
+    await userEvent.type(tagsInput, "{Backspace}");
+    expect(tagsInput).toHaveValue("海");
+    await userEvent.type(tagsInput, "辺{Enter}");
+    expect(tagsInput).toHaveValue("");
+
+    await submitAndResolve(environment, (vars) => {
+      expect(vars).toMatchObject({ input: { tags: ["夜", "海辺"] } });
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Twitter
+  // -------------------------------------------------------------------------
+
+  describe("Twitter", () => {
+    const checkTwitter = () =>
+      userEvent.click(
+        screen.getByRole("checkbox", { name: /Twitterにも投稿する/ }),
+      );
+    const nameInput = () =>
+      document.getElementById("twitter_name") as HTMLInputElement;
+
+    it("ユーザー名の初期値は自分の KMCID で、変更して送信できる", async () => {
+      const { environment } = renderUploadArtwork();
+      await setupForm();
+      expect(nameInput()).not.toBeInTheDocument();
+      await checkTwitter();
+      expect(nameInput()).toHaveValue("testuser");
+
+      await userEvent.clear(nameInput());
+      await userEvent.type(nameInput(), "別名");
+      // 隠してから再び表示しても、入力した値は残る
+      await checkTwitter();
+      await checkTwitter();
+      expect(nameInput()).toHaveValue("別名");
+
+      await submitAndResolve(environment, (vars) => {
+        expect(vars).toMatchObject({
+          input: { twitterShareOption: { share: true, username: "別名" } },
+        });
+      });
+    });
+
+    it("チェックした後に年齢制限を付けると、共有しない設定で送信される", async () => {
+      const { environment } = renderUploadArtwork();
+      await setupForm();
+      await checkTwitter();
+      await userEvent.click(screen.getByRole("radio", { name: "R-18" }));
+      expect(
+        screen.getByRole("checkbox", { name: /Twitterにも投稿する/ }),
+      ).not.toBeChecked();
+
+      await submitAndResolve(environment, (vars) => {
+        expect(vars).toMatchObject({
+          input: { rating: "r_18", twitterShareOption: { share: false } },
+        });
+      });
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Slack チャンネルの組み合わせ
+  // -------------------------------------------------------------------------
+
+  it("先頭の Slack チャンネルを削除しても、残りの選択は保たれ、未選択の行は送信されない", async () => {
+    const { environment, channels } = renderUploadArtwork([
+      ...TWO_CHANNELS,
+      { id: "C039TN7Q3", name: "random" },
+    ]);
+    await setupForm();
+    resolveSlackChannels(environment, channels);
+    const checkbox = screen.getByRole("checkbox", { name: /Slackに通知する/ });
+    await userEvent.click(checkbox);
+    const add = await screen.findByRole("button", { name: "チャンネルを追加" });
+    await userEvent.click(add);
+    await userEvent.click(add);
+    const selects = () => Array.from(document.querySelectorAll("select"));
+    fireEvent.change(selects()[1], { target: { value: "C039TN7Q3" } });
+
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "チャンネルを削除" })[0],
+    );
+    expect(selects().map(({ value }) => value)).toEqual(["C039TN7Q3", ""]);
+
+    // 通知を切り替えても選択は残る
+    await userEvent.click(checkbox);
+    await userEvent.click(checkbox);
+    await waitFor(() =>
+      expect(selects().map(({ value }) => value)).toEqual(["C039TN7Q3", ""]),
+    );
+
+    await submitAndResolve(environment, (vars) => {
+      expect(vars).toMatchObject({ input: { channelIds: ["C039TN7Q3"] } });
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // 送信中・エラー
+  // -------------------------------------------------------------------------
+
+  it("送信中はボタンが無効になり、失敗するとエラーを表示して同じ内容で送信し直せる", async () => {
+    const { environment } = renderUploadArtwork();
+    const executeMutation = vi.spyOn(environment, "executeMutation");
+    await setupForm();
+    await userEvent.click(
+      screen.getByRole("button", { name: "アップロードする" }),
+    );
+    await waitFor(() => expect(executeMutation).toHaveBeenCalledTimes(1));
+    expect(
+      screen.getByRole("button", { name: /アップロード中/ }),
+    ).toBeDisabled();
+
+    await act(async () => {
+      const mutation = environment.mock.findOperation(
+        (op) => op.request.node.params.operationKind === "mutation",
+      );
+      environment.mock.resolve(mutation, {
+        ...MockPayloadGenerator.generate(mutation),
+        errors: [{ message: "エラー1" }, { message: "エラー2" }],
+      } as Parameters<typeof environment.mock.resolve>[1]);
+    });
+    expect(await screen.findByText("エラー1")).toBeInTheDocument();
+    expect(screen.getByText("エラー2")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /タイトル/ })).toHaveValue(
+      "テスト作品",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "アップロードする" }),
+    );
+    await waitFor(() => expect(executeMutation).toHaveBeenCalledTimes(2));
+    const [first, second] = executeMutation.mock.calls.map(
+      ([config]) => config,
+    );
+    expect(second.operation.request.variables).toEqual(
+      first.operation.request.variables,
+    );
+    expect(second.uploadables!["variables.input.files.0"]).toBe(
+      first.uploadables!["variables.input.files.0"],
+    );
+  });
 });

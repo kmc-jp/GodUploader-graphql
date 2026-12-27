@@ -1,15 +1,16 @@
 import React, { useContext, useState, useEffect } from "react";
+import { FormProvider } from "react-hook-form";
 import { graphql } from "react-relay";
 import { useLazyLoadQuery } from "react-relay";
 
 import { DrawingContext } from "../../contexts/TegakiDU/DrawingContext";
-import { useArtworkInformation } from "../../hooks/useArtworkInformation";
-import { useUploadArtworkContext } from "../../hooks/useUploadArtworkContext";
+import { useUploadArtworkForm } from "../../forms/uploadArtwork";
 import { AgeRestrictionInput } from "../ArtworkInfoForm/AgeRestrictionInput";
 import { CaptionInput } from "../ArtworkInfoForm/CaptionInput";
-import { SlackChannelInput } from "../ArtworkInfoForm/SlackChannelInput";
+import { ShareInput } from "../ArtworkInfoForm/ShareInput";
 import { TagsInput } from "../ArtworkInfoForm/TagsInput";
 import { TitleInput } from "../ArtworkInfoForm/TitleInput";
+import { FormErrors } from "../FormErrors";
 import { ModalForm } from "../ModalForm";
 import { UploadArtworkModalQuery } from "./__generated__/UploadArtworkModalQuery.graphql";
 
@@ -18,34 +19,6 @@ interface Props {
 }
 
 export const UploadArtworkModal: React.FC<Props> = ({ blob }) => {
-  const {
-    isUploading,
-    showThumbnail,
-    notifySlack,
-    notifyTwitter,
-    twitterUserName,
-    setFiles,
-    setShowThumbnail,
-    setNotifySlack,
-    setNotifyTwitter,
-    setTwitterUserName,
-    handleSubmit,
-  } = useUploadArtworkContext();
-  const { setIsPosting } = useContext(DrawingContext);
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    if (blob) {
-      setFiles([blob]);
-      setShow(true);
-    }
-  }, [blob, setFiles]);
-
-  const handleHide = () => {
-    setShow(false);
-    setIsPosting(false);
-  };
-
   const { viewer } = useLazyLoadQuery<UploadArtworkModalQuery>(
     graphql`
       query UploadArtworkModalQuery {
@@ -57,90 +30,56 @@ export const UploadArtworkModal: React.FC<Props> = ({ blob }) => {
     {},
     { fetchPolicy: "store-or-network" },
   );
-  useEffect(() => {
-    setTwitterUserName(!viewer ? "" : viewer.kmcid);
-  }, []);
+  const { form, onSubmit } = useUploadArtworkForm({
+    tags: ["tegaki_du"],
+    twitterUserName: viewer?.kmcid ?? "",
+  });
+  const {
+    setValue,
+    formState: { errors, isSubmitting },
+  } = form;
+  const { setIsPosting } = useContext(DrawingContext);
+  const [show, setShow] = useState(false);
 
-  const { ageRestriction } = useArtworkInformation();
+  useEffect(() => {
+    if (blob) {
+      setValue("files", [{ file: blob }]);
+      setShow(true);
+    }
+  }, [blob, setValue]);
+
+  const handleHide = () => {
+    setShow(false);
+    setIsPosting(false);
+  };
 
   return (
-    <ModalForm
-      show={show}
-      onHide={handleHide}
-      onSubmit={handleSubmit}
-      title="画像のアップロード"
-      size="lg"
-      isSubmitting={isUploading}
-      submitLabel="アップロードする"
-      submittingLabel="アップロード中……"
-    >
-      <div className="mb-3">
-        <TitleInput />
-      </div>
-      <div className="mb-3">
-        <CaptionInput />
-      </div>
-      <div className="mb-3">
-        <TagsInput />
-      </div>
-      <div className="mb-3">
-        <AgeRestrictionInput />
-      </div>
-      <div className="mb-3">
-        <label htmlFor="notify_slack">Slackに通知する</label>
-        <input
-          type="checkbox"
-          id="notify_slack"
-          checked={notifySlack}
-          onChange={(e) => setNotifySlack(e.target.checked)}
-        />
-      </div>
-      <>
+    <FormProvider {...form}>
+      <ModalForm
+        show={show}
+        onHide={handleHide}
+        onSubmit={onSubmit}
+        title="画像のアップロード"
+        size="lg"
+        isSubmitting={isSubmitting}
+        submitLabel="アップロードする"
+        submittingLabel="アップロード中……"
+      >
         <div className="mb-3">
-          <label htmlFor="notify_twitter">
-            Twitterにも投稿する (KMCのアカウントで公開されるので注意)
-          </label>
-          <input
-            type="checkbox"
-            id="notify_twitter"
-            checked={ageRestriction === "SAFE" && notifyTwitter}
-            disabled={ageRestriction !== "SAFE"}
-            onChange={(e) => setNotifyTwitter(e.target.checked)}
-          />
+          <TitleInput />
         </div>
-        {ageRestriction === "SAFE" ? (
-          notifyTwitter && (
-            <div className="mb-3">
-              Twitter投稿時のユーザー名
-              <input
-                type="text"
-                id="twitter_name"
-                value={twitterUserName}
-                onChange={(e) => setTwitterUserName(e.target.value)}
-              />
-            </div>
-          )
-        ) : (
-          <p className="mb-3 text-danger">
-            年齢制限のある作品をTwitterに共有することはできません
-          </p>
-        )}
-      </>
-      <div className="mb-3">
-        <label htmlFor="show_thumbnail">
-          サムネイルを表示する (Gyazoに自動的に投稿されます)
-        </label>
-        <input
-          type="checkbox"
-          id="show_thumbnail"
-          disabled={!notifySlack}
-          checked={showThumbnail}
-          onChange={(e) => setShowThumbnail(e.target.checked)}
-        />
-      </div>
-      <div className="mb-3">
-        <SlackChannelInput />
-      </div>
-    </ModalForm>
+        <div className="mb-3">
+          <CaptionInput />
+        </div>
+        <div className="mb-3">
+          <TagsInput />
+        </div>
+        <div className="mb-3">
+          <AgeRestrictionInput />
+        </div>
+        <ShareInput />
+        <FormErrors errors={errors} />
+      </ModalForm>
+    </FormProvider>
   );
 };

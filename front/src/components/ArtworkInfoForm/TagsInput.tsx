@@ -1,8 +1,9 @@
 import React, { Suspense, useCallback, useRef, useState } from "react";
+import { useController } from "react-hook-form";
 import { graphql } from "react-relay";
 import { useLazyLoadQuery } from "react-relay";
 
-import { useArtworkInformation } from "../../hooks/useArtworkInformation";
+import { ArtworkInformationValues } from "../../forms/artworkInformation";
 import { TagsInputQuery } from "./__generated__/TagsInputQuery.graphql";
 
 const tagsInputQuery = graphql`
@@ -24,7 +25,9 @@ const isSafari = () =>
   navigator.userAgent.includes("Version/");
 
 export const TagsInput: React.FC = () => {
-  const { tags, setTags } = useArtworkInformation();
+  const {
+    field: { value: tags, onChange: setTags },
+  } = useController<ArtworkInformationValues, "tags">({ name: "tags" });
   const appendTag = useCallback(
     (newTag: string) => {
       setTags([...tags, newTag]);
@@ -88,7 +91,7 @@ export const TagsInput: React.FC = () => {
         タグ (入力、またはリストから選択してEnterで追加)
       </label>
       <div className="row g-2">
-        <TagList />
+        <TagList tags={tags} onChange={setTags} />
         <div className="col-lg">
           <div className="input-group">
             <span className="input-group-text">#</span>
@@ -117,11 +120,12 @@ export const TagsInput: React.FC = () => {
   );
 };
 
-const TagList: React.FC = () => {
-  const { tags, setTags } = useArtworkInformation();
-
+const TagList: React.FC<{
+  tags: string[];
+  onChange: (tags: string[]) => void;
+}> = ({ tags, onChange }) => {
   const removeTag = (targetTag: string) => {
-    setTags(tags.filter((tag) => tag !== targetTag));
+    onChange(tags.filter((tag) => tag !== targetTag));
   };
 
   if (tags.length === 0) {

@@ -1,10 +1,8 @@
 import React, { useCallback, useContext, useState } from "react";
 import { Button, Container } from "react-bootstrap";
 
-import { ArtworkInformationProvider } from "../../contexts/ArtworkInformationContext";
 import { DrawingContext } from "../../contexts/TegakiDU/DrawingContext";
 import { PaintStackContext } from "../../contexts/TegakiDU/PaintStackContext";
-import { UploadArtworkProvider } from "../../contexts/UploadArtworkContext";
 import { UploadArtworkModal } from "./UploadArtworkModal";
 
 export const Sidebar: React.FC = () => {
@@ -64,11 +62,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <Container className="h-100">
-      <ArtworkInformationProvider initialTags={["tegaki_du"]}>
-        <UploadArtworkProvider>
-          <UploadArtworkModal blob={serializedBlob} />
-        </UploadArtworkProvider>
-      </ArtworkInformationProvider>
+      <UploadArtworkModal blob={serializedBlob} />
       <div className="row">
         <div className="col-sm-10">
           <div className="row mb-2">
