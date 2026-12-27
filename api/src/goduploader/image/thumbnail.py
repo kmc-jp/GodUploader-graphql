@@ -1,4 +1,4 @@
-from PIL import Image, ImageSequence
+from PIL import Image, ImageOps, ImageSequence
 
 THUMBNAIL_HEIGHT = 186
 
@@ -23,6 +23,8 @@ def _generate_normal_thumbnail(illust_path, thumbnail_path):
         img.thumbnail(
             (THUMBNAIL_HEIGHT, THUMBNAIL_HEIGHT), resample=Image.Resampling.HAMMING
         )
+        # EXIFは保存されないので、向きを画素に反映しておく
+        ImageOps.exif_transpose(img, in_place=True)
         img.save(thumbnail_path)
 
 

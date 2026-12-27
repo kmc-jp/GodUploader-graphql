@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import AsyncIterator, Awaitable, Callable, List, Tuple
 
 from goduploader.image.limit import validate_image
+from goduploader.image.metadata import strip_metadata
 from goduploader.image.thumbnail import generate_thumbnail
 from goduploader.image.webp import generate_webp
 from goduploader.model.illust import Illust
@@ -18,7 +19,10 @@ _executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="image")
 
 
 async def read_image(file: UploadFile) -> Tuple[bytes, str]:
-    """アップロードされた画像の内容と形式を返す。対応していない形式や大きすぎる場合は例外を投げる"""
+    """アップロードされた画像から撮影場所などの情報を取り除いて、内容と形式を返す
+
+    対応していない形式や大きすぎる場合は例外を投げる
+    """
     content = await file.read()
     ext = imghdr.what(file.filename, content)
     if ext not in {"gif", "png", "jpeg"}:
@@ -26,7 +30,7 @@ async def read_image(file: UploadFile) -> Tuple[bytes, str]:
             f"アップロードできるのはGIF, PNG, JPEG形式の画像のみです。{ext or '対応していない'}形式のファイルはアップロードできません"
         )
     await _run_in_executor(validate_image, content)
-    return content, ext
+    return await _run_in_executor(strip_metadata, content, ext), ext
 
 
 @asynccontextmanager
