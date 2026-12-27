@@ -28,7 +28,7 @@ async def update_tag(
     if current_user is None:
         raise Exception("Please login")
 
-    async with info.context.db() as session:
+    async with info.context.transaction() as session:
         tag: Optional[TagModel] = await get_node(info, session, input.id, only_type=Tag)
         if not tag:
             raise Exception("タグがありません")
@@ -46,9 +46,6 @@ async def update_tag(
             await commit(session)
         except sqlalchemy.exc.IntegrityError:
             # UNIQUE constraint failed
-            await session.rollback()
-            # rollbackで破棄された属性を、後続のリゾルバから参照できるようにする
-            await session.refresh(current_user)
             raise Exception(f"タグ {new_name} が既にあります")
 
     return UpdateTagPayload(tag=tag, client_mutation_id=input.client_mutation_id)

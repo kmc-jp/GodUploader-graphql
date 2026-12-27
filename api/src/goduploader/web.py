@@ -16,8 +16,12 @@ from goduploader.csrf import (
 from goduploader.graphql.schema import schema
 from goduploader.graphql.view import GraphQLRouter
 
+# リクエスト全体の大きさの上限。本番のnginxのclient_max_body_sizeと揃えること
+MAX_BODY_SIZE = 40 * 1024 * 1024
+
 app = FastAPI(
     debug=app_config.debug,
+    max_body_size=MAX_BODY_SIZE,
     # REST APIのドキュメントは公開しない
     openapi_url=None,
     redirect_slashes=False,

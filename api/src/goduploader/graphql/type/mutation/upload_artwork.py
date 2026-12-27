@@ -10,8 +10,11 @@ from goduploader.external_service.slack import share_to_slack
 from goduploader.external_service.twitter import post_tweet
 from goduploader.graphql.type.artwork import Artwork
 from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
-from goduploader.graphql.type.mutation.artwork_validation import validate_artwork_texts
-from goduploader.image.store import read_image, store_image
+from goduploader.graphql.type.mutation.artwork_validation import (
+    validate_artwork_texts,
+    validate_file_count,
+)
+from goduploader.image.store import image_storage, read_image
 from goduploader.model import Artwork as ArtworkModel
 from goduploader.model import Illust as IllustModel
 from goduploader.model import Account as AccountModel
@@ -78,13 +81,17 @@ async def upload_artwork(
     if not input.files:
         raise Exception("illusts required")
 
+    validate_file_count(len(input.files))
     validate_artwork_texts(input.title, input.caption, input.tags)
 
     channel_ids = _unique_channel_ids(input.channel_ids or [])
     if len(channel_ids) > MAX_SLACK_CHANNELS:
         raise Exception(f"同時に共有できるSlackチャンネルは{MAX_SLACK_CHANNELS}個までです")
 
-    async with info.context.db() as session:
+    # 全ての画像を検証し終えてから保存する
+    images = [await read_image(file) for file in input.files]
+
+    async with info.context.transaction() as session, image_storage() as store_image:
         artwork = ArtworkModel(
             title=input.title,
             caption=input.caption,
@@ -95,8 +102,8 @@ async def upload_artwork(
 
         share_option = input.share_option or ShareOption.NONE
 
-        for buf in input.files:
-            illust = IllustModel(filename=await store_image(*await read_image(buf)))
+        for image in images:
+            illust = IllustModel(filename=await store_image(*image))
             session.add(illust)
             artwork.illusts.append(illust)
 

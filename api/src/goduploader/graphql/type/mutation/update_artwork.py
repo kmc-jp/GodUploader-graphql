@@ -1,4 +1,4 @@
-from typing import List, Optional, Tuple
+from typing import Awaitable, Callable, List, Optional, Tuple
 
 import strawberry
 from goduploader.db import commit
@@ -6,8 +6,11 @@ from goduploader.graphql.node import get_node
 from goduploader.graphql.type.artwork import Artwork
 from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
 from goduploader.graphql.type.illust import Illust
-from goduploader.graphql.type.mutation.artwork_validation import validate_artwork_texts
-from goduploader.image.store import read_image, store_image
+from goduploader.graphql.type.mutation.artwork_validation import (
+    validate_artwork_texts,
+    validate_file_count,
+)
+from goduploader.image.store import image_storage, read_image
 from goduploader.model.artwork import Artwork as ArtworkModel
 from goduploader.model.illust import Illust as IllustModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,9 +51,11 @@ async def update_artwork(
     if current_user is None:
         raise Exception("Please login")
 
+    replacements = input.illust_replacements or []
+    validate_file_count(len(replacements))
     validate_artwork_texts(input.title, input.caption, input.tags)
 
-    async with info.context.db() as session:
+    async with info.context.transaction() as session, image_storage() as store_image:
         artwork: Optional[ArtworkModel] = await get_node(
             info, session, input.id, only_type=Artwork
         )
@@ -62,7 +67,7 @@ async def update_artwork(
 
         # 一部だけ更新されないよう、作品の情報を書き換える前に画像を検証・保存しておく
         new_filenames = await _store_replacements(
-            info, session, artwork, input.illust_replacements or []
+            info, session, artwork, replacements, store_image
         )
 
         artwork.title = input.title
@@ -87,6 +92,7 @@ async def _store_replacements(
     session: AsyncSession,
     artwork: ArtworkModel,
     replacements: List[IllustReplacementInput],
+    store_image: Callable[[bytes, str], Awaitable[str]],
 ) -> List[Tuple[IllustModel, str]]:
     images = []
     for replacement in replacements:
@@ -95,6 +101,8 @@ async def _store_replacements(
         )
         if illust is None or illust.artwork_id != artwork.id:
             raise Exception("Illust not found")
+        if any(illust is other for other, _ in images):
+            raise Exception("同じ画像を複数回差し替えることはできません")
 
         images.append((illust, await read_image(replacement.file)))
 

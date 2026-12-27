@@ -31,7 +31,7 @@ async def create_comment(
     if current_user is None:
         raise Exception("Please login")
 
-    async with info.context.db() as session:
+    async with info.context.transaction() as session:
         artwork = await get_node(info, session, input.artwork_id, only_type=Artwork)
         if artwork is None:
             raise Exception("Artwork not found")

@@ -383,3 +383,32 @@ def test_requests_are_processed_concurrently_with_separate_sessions(monkeypatch)
 
     assert results == {k: {"viewer": {"kmcid": k}} for k in ("foo", "bar")}
     assert sessions["foo"] is not sessions["bar"]
+
+
+@pytest.mark.parametrize("has_content_length", [True, False])
+def test_too_large_request_rejected(has_content_length):
+    """本文の大きさが事前に分からない場合も、上限を超えた時点で拒否する"""
+
+    def post(total_size):
+        head = (
+            b"--boundary\r\nContent-Disposition: form-data; "
+            b'name="0"; filename="a.png"\r\n\r\n'
+        )
+        tail = b"\r\n--boundary--\r\n"
+        content = head + b"a" * (total_size - len(head) - len(tail)) + tail
+        chunks = (content[i : i + 2**20] for i in range(0, total_size, 2**20))
+        resp = TestClient(app).post(
+            "/api/graphql",
+            # イテレータを渡すと、Content-Lengthなしで送信される
+            content=content if has_content_length else chunks,
+            headers={
+                "Content-Type": "multipart/form-data; boundary=boundary",
+                "Origin": APP_ORIGIN,
+            },
+        )
+        assert ("Content-Length" in resp.request.headers) == has_content_length
+        return resp.status_code
+
+    # 上限ちょうどなら本文は読み込まれ、クエリがないので400になる
+    assert post(40 * 1024 * 1024) == 400
+    assert post(40 * 1024 * 1024 + 1) == 413
