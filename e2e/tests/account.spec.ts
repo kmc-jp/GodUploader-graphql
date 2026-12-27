@@ -30,4 +30,23 @@ test.describe("ユーザー情報の編集", () => {
     await page.reload();
     await expect(heading).toBeVisible();
   });
+
+  test("表示名が長すぎるとエラーが表示され、変更されない", async ({
+    page,
+    kmcid,
+  }) => {
+    await page.goto(`/users/${kmcid}`);
+    await page.getByRole("button", { name: "情報の編集" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel(/表示名/).fill("あ".repeat(256));
+    await dialog.getByLabel(/表示名/).press("Enter");
+    await expect(
+      dialog.getByText("表示名は255文字以内で入力してください"),
+    ).toBeVisible();
+
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: `${kmcid}の作品置場` }),
+    ).toBeVisible();
+  });
 });

@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from "react";
-import { Button, Form, ListGroup, Spinner } from "react-bootstrap";
+import { Alert, Button, Form, ListGroup, Spinner } from "react-bootstrap";
 import { graphql } from "react-relay";
 import { useFragment, useRelayEnvironment } from "react-relay";
+import { PayloadError } from "relay-runtime";
 
 import { commitCreateCommentMutation } from "../../mutation/CreateComment";
 import { ArtworkComment_comments$key } from "./__generated__/ArtworkComment_comments.graphql";
@@ -77,6 +78,7 @@ const CommentForm: React.FC<{ artworkId: string; connectionId: string }> = ({
 
   const [text, setText] = useState("");
   const [isPosting, setIsPosting] = useState(false);
+  const [errors, setErrors] = useState<Pick<PayloadError, "message">[]>([]);
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -86,14 +88,28 @@ const CommentForm: React.FC<{ artworkId: string; connectionId: string }> = ({
         return;
       }
 
+      const handleErrors = (errors: Pick<PayloadError, "message">[]) => {
+        setErrors(errors);
+        // 書き直せるように、投稿できなかったコメントを入力欄に戻す
+        setText((currentText) => currentText || text);
+      };
+
+      setErrors([]);
       setIsPosting(true);
       commitCreateCommentMutation(environment, {
         variables: {
           input: { artworkId, text },
           connections: [connectionId],
         },
-        onCompleted: () => {
+        onCompleted: (_resp, errors) => {
           setIsPosting(false);
+          if (errors && errors.length > 0) {
+            handleErrors(errors.slice());
+          }
+        },
+        onError: (error) => {
+          setIsPosting(false);
+          handleErrors([error]);
         },
       });
       setText("");
@@ -103,6 +119,11 @@ const CommentForm: React.FC<{ artworkId: string; connectionId: string }> = ({
 
   return (
     <form onSubmit={handleSubmit}>
+      {errors.map((error, i) => (
+        <Alert key={i} variant="danger">
+          {error.message}
+        </Alert>
+      ))}
       <div className="row g-3">
         <div className="col-sm-9">
           <Form.Control

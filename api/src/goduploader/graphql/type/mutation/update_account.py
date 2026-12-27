@@ -3,6 +3,7 @@ from typing import Optional
 import strawberry
 from goduploader.db import commit
 from goduploader.graphql.type.account import Account
+from goduploader.text_limit import MAX_NAME_LENGTH, validate_length
 
 
 @strawberry.input
@@ -23,6 +24,8 @@ async def update_account(
     current_user = info.context.user
     if current_user is None:
         raise Exception("Please login")
+
+    validate_length("表示名", input.name, MAX_NAME_LENGTH)
 
     async with info.context.db() as session:
         current_user.name = input.name

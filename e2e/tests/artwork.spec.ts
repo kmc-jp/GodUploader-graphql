@@ -25,6 +25,32 @@ test.describe("作品詳細ページ", () => {
     await expect(item).toBeVisible();
   });
 
+  test("長すぎるコメントは、エラーが表示されて書き直せる", async ({
+    page,
+    uploadArtwork,
+  }) => {
+    await uploadArtwork({ title: `長いコメント ${uniqueSuffix()}` });
+
+    const input = page.locator("input#text");
+    const submit = page.getByRole("button", { name: "コメントする" });
+    const error = page.getByText("コメントは10000文字以内で入力してください");
+    const tooLong = "あ".repeat(10001);
+    await input.fill(tooLong);
+    await submit.click();
+    await expect(error).toBeVisible();
+    // 入力した内容は失われない
+    await expect(input).toHaveValue(tooLong);
+
+    const comment = `短くしたコメント ${uniqueSuffix()}`;
+    await input.fill(comment);
+    await submit.click();
+    await expect(
+      page.locator(".list-group-item").filter({ hasText: comment }),
+    ).toBeVisible();
+    await expect(error).toBeHidden();
+    await expect(input).toHaveValue("");
+  });
+
   test("いいねできる", async ({ page, kmcid, uploadArtwork }) => {
     await uploadArtwork({ title: `いいね ${uniqueSuffix()}` });
 
