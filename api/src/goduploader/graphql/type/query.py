@@ -2,6 +2,7 @@ from typing import Annotated, AsyncIterable, List, Optional
 
 import strawberry
 from goduploader.external_service.slack import get_all_public_channels
+from goduploader.graphql.limit import SINGLE_QUERY_COST
 from goduploader.graphql.node import get_node
 from goduploader.graphql.pagination import SelectNodes
 from goduploader.graphql.sort import apply_sort, create_sort_enum
@@ -48,6 +49,7 @@ class Query:
             strawberry.argument(description="The IDs of the object"),
         ],
     ) -> List[Optional[relay.Node]]:
+        info.context.count_nodes(len(ids) * SINGLE_QUERY_COST)
         # TODO: N+1クエリ
         async with info.context.db() as session:
             return [await get_node(info, session, id) for id in ids]

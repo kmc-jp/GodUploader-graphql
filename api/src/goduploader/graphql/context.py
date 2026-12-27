@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Optional
 
+from goduploader.graphql.limit import MAX_RESULT_NODES, QueryTooLargeError
 from goduploader.model import Account
 from sqlalchemy.ext.asyncio import AsyncSession
 from strawberry.dataloader import DataLoader
@@ -21,7 +22,19 @@ class Context:
     # 複数のリクエストで使い回すと、更新前の古いデータを返してしまう
     dataloaders: dict[Any, DataLoader] = field(default_factory=dict)
 
+    # このリクエストでこれまでに返した、一覧の要素数の合計
+    result_nodes: int = 0
+
     _db_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    def count_nodes(self, count: int) -> None:
+        """返す要素数を数え、1リクエストの合計が上限を超えていれば例外を投げる
+
+        一覧を返すリゾルバや、入れ子にすると結果が際限なく増えるリゾルバで呼び出すこと
+        """
+        self.result_nodes += count
+        if self.result_nodes > MAX_RESULT_NODES:
+            raise QueryTooLargeError()
 
     @asynccontextmanager
     async def db(self) -> AsyncIterator[AsyncSession]:

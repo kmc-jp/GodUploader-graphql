@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING, Annotated, Iterable, Optional
 
 import strawberry
 from goduploader.graphql.dataloader import AccountLoader, get_loader, load_relation
+from goduploader.graphql.limit import SINGLE_QUERY_COST
 from goduploader.graphql.mapper import mapper
 from goduploader.graphql.type.account import Account
 from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
@@ -75,6 +76,7 @@ class Artwork(relay.Node):
     async def next_artwork(
         root: strawberry.Parent[ArtworkModel], info: strawberry.Info
     ) -> Optional[LazyArtwork]:
+        info.context.count_nodes(SINGLE_QUERY_COST)
         async with info.context.db() as session:
             return await session.scalar(
                 select(ArtworkModel)
@@ -90,6 +92,7 @@ class Artwork(relay.Node):
     async def previous_artwork(
         root: strawberry.Parent[ArtworkModel], info: strawberry.Info
     ) -> Optional[LazyArtwork]:
+        info.context.count_nodes(SINGLE_QUERY_COST)
         async with info.context.db() as session:
             return await session.scalar(
                 select(ArtworkModel)

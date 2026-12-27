@@ -25,6 +25,8 @@ class SelectNodes:
     async def __aiter__(self) -> AsyncIterator[Any]:
         # 取り出している間ロックを持ち続けないよう、先に全て読み込む
         async with self.context.db() as session:
+            self.context.count_nodes(0)
             rows = (await session.scalars(self.statement)).unique().all()
+        self.context.count_nodes(len(rows))
         for row in rows:
             yield row
