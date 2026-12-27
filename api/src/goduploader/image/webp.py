@@ -1,4 +1,4 @@
-from PIL import Image, ImageSequence
+from PIL import Image, ImageOps, ImageSequence
 
 
 def generate_webp(illust_path, thumbnail_path):
@@ -14,6 +14,8 @@ def _is_gif(illust_path: str):
 
 def _generate_normal_webp(illust_path, webp_path):
     with Image.open(illust_path) as img:
+        # EXIFは保存されないので、向きを画素に反映しておく
+        ImageOps.exif_transpose(img, in_place=True)
         img.save(webp_path, format="webp", lossless=True)
 
 
