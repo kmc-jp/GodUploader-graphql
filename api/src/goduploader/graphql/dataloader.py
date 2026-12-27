@@ -77,6 +77,9 @@ async def load_relation(
     info: strawberry.Info, parent: Any, relation: InstrumentedAttribute
 ) -> list:
     """parent のリレーション (Artwork.illusts など) を返す。未取得ならDBから読み込む"""
+    # 上限を超えた後は、残りの親のリレーションを読み込まずに終わらせる
+    info.context.count_nodes(0)
+
     if relation.key in inspect(parent).unloaded:
         loaders = info.context.dataloaders
         if relation not in loaders:
@@ -84,4 +87,6 @@ async def load_relation(
         await loaders[relation].load(parent)
 
     # 中間テーブルに同じ組み合わせの行が複数あっても、1つだけ返す
-    return list(dict.fromkeys(getattr(parent, relation.key)))
+    nodes = list(dict.fromkeys(getattr(parent, relation.key)))
+    info.context.count_nodes(len(nodes))
+    return nodes
