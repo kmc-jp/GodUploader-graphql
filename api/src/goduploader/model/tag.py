@@ -2,7 +2,7 @@ import os
 import unicodedata
 from datetime import datetime
 from typing import List
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 from goduploader.config import app_config
 from goduploader.model.base import Base
@@ -49,7 +49,10 @@ class Tag(Base):
 
     @property
     def artworks_url(self):
-        return urljoin(app_config.base_url, f"tagged_artworks/{self.name}")
+        # URLで特別な意味を持つ記号だけをエンコードする。日本語もエンコードすると長くなり、
+        # Slackのメッセージの文字数の上限を超えやすくなる
+        name = "".join(quote(c, safe="") if c.isascii() else c for c in self.name)
+        return urljoin(app_config.base_url, f"tagged_artworks/{name}")
 
     @classmethod
     async def find_or_create(cls, session: AsyncSession, tag_names: List[str]):

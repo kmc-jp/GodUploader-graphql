@@ -20,7 +20,7 @@ import {
   ArtworkInformationProvider,
   ratingToAgeRestriction,
 } from "../contexts/ArtworkInformationContext";
-import { formatDateTime } from "../util";
+import { formatDateTime, taggedArtworksPath } from "../util";
 import { ArtworkDetailQuery } from "./__generated__/ArtworkDetailQuery.graphql";
 
 const autolink = (caption: string) => {
@@ -196,7 +196,7 @@ const ArtworkDetail: React.FC = () => {
 
                     return (
                       <li key={tag.id} className="text-center breadcrumb-item">
-                        <Link to={`/tagged_artworks/${tag.name}`}>
+                        <Link to={taggedArtworksPath(tag.name)}>
                           #{tag.name}
                         </Link>
                       </li>
