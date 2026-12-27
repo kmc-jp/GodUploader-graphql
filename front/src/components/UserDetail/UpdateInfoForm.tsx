@@ -1,10 +1,12 @@
-import React, { useState, useCallback } from "react";
-import { Alert, Button, Form } from "react-bootstrap";
+import React, { useState } from "react";
+import { Button, Form } from "react-bootstrap";
+import { useForm } from "react-hook-form";
 import { graphql } from "react-relay";
 import { useFragment, useRelayEnvironment } from "react-relay";
-import { PayloadError } from "relay-runtime";
 
+import { FormErrors } from "../../components/FormErrors";
 import { ModalForm } from "../../components/ModalForm";
+import { setSubmitError, submitMutation } from "../../forms/submitMutation";
 import { commitUpdateAccountMutation } from "../../mutation/UpdateAccount";
 import { UpdateInfoForm_account$key } from "./__generated__/UpdateInfoForm_account.graphql";
 
@@ -24,64 +26,45 @@ export const UpdateAccountModal: React.FC<Props> = ({ account: _account }) => {
     _account,
   );
   const [show, setShow] = useState(false);
-  const [name, setName] = useState(account.name || "");
-  const [errors, setErrors] = useState<Pick<PayloadError, "message">[]>([]);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm({ defaultValues: { name: account.name } });
 
-  const resetStates = useCallback(() => {
-    // explicitly reset values
-    setName(account.name || "");
-    setErrors([]);
-  }, [account.name]);
+  const handleShow = () => {
+    // 前回の編集内容を破棄して、最新の表示名から編集を始める
+    reset({ name: account.name });
+    setShow(true);
+  };
 
-  const handleHide = useCallback(() => {
-    setShow(false);
-    resetStates();
-  }, [resetStates]);
-
-  const handleUpdate = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
-      commitUpdateAccountMutation(environment, {
-        variables: {
-          input: {
-            name,
-          },
-        },
-        onCompleted: (_resp, errors) => {
-          if (errors && errors.length > 0) {
-            setErrors(errors.slice());
-            return;
-          }
-
-          setErrors([]);
-          setShow(false);
-        },
-        onError: (error) => {
-          setErrors([error]);
-        },
+  const onSubmit = handleSubmit(async ({ name }) => {
+    try {
+      await submitMutation(commitUpdateAccountMutation, environment, {
+        variables: { input: { name } },
       });
-    },
-    [environment, name],
-  );
+      setShow(false);
+    } catch (error) {
+      setSubmitError(setError, error);
+    }
+  });
 
   return (
     <>
       <div className="d-flex justify-content-center mb-2">
-        <Button variant="primary" onClick={() => setShow(true)}>
+        <Button variant="primary" onClick={handleShow}>
           情報の編集
         </Button>
       </div>
       <ModalForm
         show={show}
-        onHide={handleHide}
-        onSubmit={handleUpdate}
+        onHide={() => setShow(false)}
+        onSubmit={onSubmit}
         title="絵師情報の編集"
       >
-        {errors.map((error, i) => (
-          <Alert key={i} variant="danger">
-            {error.message}
-          </Alert>
-        ))}
+        <FormErrors errors={errors} />
         <div className="mb-3">
           <Form.Label htmlFor="kmcid">KMC-ID</Form.Label>
           <Form.Control type="text" id="kmcid" value={account.kmcid} disabled />
@@ -90,13 +73,7 @@ export const UpdateAccountModal: React.FC<Props> = ({ account: _account }) => {
           <Form.Label htmlFor="title">
             表示名 <span className="text-danger">(必須)</span>
           </Form.Label>
-          <Form.Control
-            type="text"
-            id="title"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
+          <Form.Control type="text" id="title" {...register("name")} required />
         </div>
       </ModalForm>
     </>

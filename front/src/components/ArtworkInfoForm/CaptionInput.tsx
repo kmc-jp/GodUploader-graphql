@@ -1,20 +1,16 @@
 import React from "react";
 import { Form } from "react-bootstrap";
+import { useFormContext } from "react-hook-form";
 
-import { useArtworkInformation } from "../../hooks/useArtworkInformation";
+import { ArtworkInformationValues } from "../../forms/artworkInformation";
 
 export const CaptionInput: React.FC = () => {
-  const { caption, setCaption } = useArtworkInformation();
+  const { register } = useFormContext<ArtworkInformationValues>();
 
   return (
     <>
       <Form.Label htmlFor="caption">キャプション</Form.Label>
-      <Form.Control
-        as="textarea"
-        id="caption"
-        value={caption}
-        onChange={(e) => setCaption(e.target.value)}
-      />
+      <Form.Control as="textarea" id="caption" {...register("caption")} />
     </>
   );
 };

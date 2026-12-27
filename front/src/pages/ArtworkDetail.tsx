@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import React, { Fragment, useMemo } from "react";
+import React, { Fragment } from "react";
 import { Card } from "react-bootstrap";
 import { graphql } from "react-relay";
 import { useLazyLoadQuery } from "react-relay";
@@ -16,10 +16,6 @@ import { Link } from "../components/Link";
 import { PageTitle } from "../components/PageTitle";
 import { ShareButton } from "../components/ShareButton";
 import { SuspenseImage } from "../components/SuspenseImage";
-import {
-  ArtworkInformationProvider,
-  ratingToAgeRestriction,
-} from "../contexts/ArtworkInformationContext";
 import { formatDateTime, taggedArtworksPath } from "../util";
 import { ArtworkDetailQuery } from "./__generated__/ArtworkDetailQuery.graphql";
 
@@ -105,30 +101,6 @@ const ArtworkDetail: React.FC = () => {
     { fetchPolicy: "store-and-network" },
   );
 
-  const tags = useMemo((): string[] => {
-    if (!(
-      artworkWithBidirectional &&
-      artworkWithBidirectional.__typename === "Artwork"
-    )) {
-      return [];
-    }
-
-    const { tags } = artworkWithBidirectional;
-    if (!tags?.edges) {
-      return [];
-    }
-
-    return tags.edges
-      .map((edge) => {
-        if (!edge?.node) {
-          return "";
-        }
-
-        return edge.node.name;
-      })
-      .filter((t) => t);
-  }, [artworkWithBidirectional]);
-
   if (!(
     artworkWithBidirectional &&
     artworkWithBidirectional.__typename === "Artwork"
@@ -160,14 +132,7 @@ const ArtworkDetail: React.FC = () => {
           </p>
           <p>{formatDateTime(createdAt)}</p>
           {artwork.editable && artwork.updateArtworkForm && (
-            <ArtworkInformationProvider
-              initialTitle={artwork.title}
-              initialCaption={artwork.caption}
-              initialTags={tags}
-              initialAgeRestriction={ratingToAgeRestriction(artwork.rating)}
-            >
-              <UpdateArtworkModal artworkKey={artwork.updateArtworkForm} />
-            </ArtworkInformationProvider>
+            <UpdateArtworkModal artworkKey={artwork.updateArtworkForm} />
           )}
         </Card.Header>
         <Card.Body>

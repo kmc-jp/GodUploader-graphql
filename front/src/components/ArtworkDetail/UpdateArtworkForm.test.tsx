@@ -8,7 +8,6 @@ import {
 } from "react-relay";
 import { createMockEnvironment, MockPayloadGenerator } from "relay-test-utils";
 
-import { ArtworkInformationProvider } from "../../contexts/ArtworkInformationContext";
 import { UpdateArtworkModal } from "./UpdateArtworkForm";
 import { UpdateArtworkFormTestRendererQuery } from "./__generated__/UpdateArtworkFormTestRendererQuery.graphql";
 
@@ -33,15 +32,7 @@ const TestRenderer = () => {
 
   if (!data.node?.updateArtworkForm) return null;
 
-  // タイトルと年齢制限に required があるため、初期値を設定して HTML5 バリデーションを通過させる
-  return (
-    <ArtworkInformationProvider
-      initialTitle="既存のタイトル"
-      initialAgeRestriction="SAFE"
-    >
-      <UpdateArtworkModal artworkKey={data.node.updateArtworkForm} />
-    </ArtworkInformationProvider>
-  );
+  return <UpdateArtworkModal artworkKey={data.node.updateArtworkForm} />;
 };
 
 // ---------------------------------------------------------------------------
@@ -213,17 +204,17 @@ describe("UpdateArtworkModal", () => {
   });
 
   // -------------------------------------------------------------------------
-  // 再オープン時の初期値（resetStates）
+  // 再オープン時の初期値
   // -------------------------------------------------------------------------
 
-  it("モーダルを閉じると resetStates が呼ばれ、再オープン時に fragment の値が反映される", async () => {
+  it("モーダルを閉じて再オープンすると、fragment の値が反映される", async () => {
     const { environment } = renderUpdateArtworkModal();
     resolveArtworkQuery(environment, { title: "既存のタイトル" });
 
-    // 一度開いて閉じることで resetStates を発火させる
     await openModal();
     await screen.findByText("神絵の情報編集");
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    // 先頭がモーダルを閉じるボタンで、残りはタグの削除ボタン
+    await userEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
     await waitFor(() =>
       expect(screen.queryByText("神絵の情報編集")).not.toBeInTheDocument(),
     );
@@ -242,10 +233,10 @@ describe("UpdateArtworkModal", () => {
       },
     });
 
-    // 開いて閉じる → resetStates でタグがフラグメントから復元される
     await openModal();
     await screen.findByText("神絵の情報編集");
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    // 先頭がモーダルを閉じるボタンで、残りはタグの削除ボタン
+    await userEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
     await waitFor(() =>
       expect(screen.queryByText("神絵の情報編集")).not.toBeInTheDocument(),
     );
@@ -295,6 +286,31 @@ describe("UpdateArtworkModal", () => {
       await waitFor(() =>
         expect(screen.queryByText("神絵の情報編集")).not.toBeInTheDocument(),
       );
+    });
+
+    it("画像を選び直すと、最後に選んだ画像が送信される", async () => {
+      const { environment } = renderUpdateArtworkModal();
+      resolveArtworkQuery(environment, { illusts });
+      const executeMutation = vi.spyOn(environment, "executeMutation");
+      const another = new File(["dummy"], "another.png", { type: "image/png" });
+
+      await openModal();
+      const input = screen.getByLabelText("1枚目の画像を差し替える");
+      await userEvent.upload(input, file);
+      await userEvent.upload(input, another);
+
+      await saveAndResolve(environment, (vars) => {
+        expect(vars).toMatchObject({
+          input: {
+            illustReplacements: [{ illustId: btoa("Illust:1"), file: null }],
+          },
+        });
+      });
+      expect(
+        executeMutation.mock.calls[0][0].uploadables![
+          "variables.input.illustReplacements.0.file"
+        ],
+      ).toBe(another);
     });
 
     it("差し替えを取り消すと illustReplacements に含まれない", async () => {

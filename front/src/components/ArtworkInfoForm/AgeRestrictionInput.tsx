@@ -1,10 +1,11 @@
 import React from "react";
 import { Col, Form, Row } from "react-bootstrap";
+import { useFormContext } from "react-hook-form";
 
-import { useArtworkInformation } from "../../hooks/useArtworkInformation";
+import { ArtworkInformationValues } from "../../forms/artworkInformation";
 
 export const AgeRestrictionInput: React.FC = () => {
-  const { ageRestriction, setAgeRestriction } = useArtworkInformation();
+  const { register } = useFormContext<ArtworkInformationValues>();
 
   return (
     <Form.Group as={Row}>
@@ -15,32 +16,29 @@ export const AgeRestrictionInput: React.FC = () => {
         <Form.Check
           inline
           type="radio"
-          name="age_restriction"
           required
           id="age_restriction_safe"
           label="全年齢"
-          checked={ageRestriction === "SAFE"}
-          onChange={() => setAgeRestriction("SAFE")}
+          value="SAFE"
+          {...register("ageRestriction")}
         />
         <Form.Check
           inline
           type="radio"
-          name="age_restriction"
           required
           id="age_restriction_r_18"
           label="R-18"
-          checked={ageRestriction === "R-18"}
-          onChange={() => setAgeRestriction("R-18")}
+          value="R-18"
+          {...register("ageRestriction")}
         />
         <Form.Check
           inline
           type="radio"
-          name="age_restriction"
           required
           id="age_restriction_r_18g"
           label="R-18G"
-          checked={ageRestriction === "R-18G"}
-          onChange={() => setAgeRestriction("R-18G")}
+          value="R-18G"
+          {...register("ageRestriction")}
         />
       </Col>
     </Form.Group>

@@ -164,4 +164,40 @@ test.describe("手書き投稿 (tegaki_du)", () => {
       ]),
     ).toEqual([YELLOW, RED, YELLOW, BLUE]);
   });
+
+  test("投稿画面を閉じて描き足すと、描き足した後の絵が投稿される", async ({
+    page,
+  }) => {
+    const title = `手書き投稿の描き足し ${uniqueSuffix()}`;
+
+    await page.goto("/tegaki");
+    await penColorInput(page).fill("#ff0000");
+    await page.getByLabel("太さ").fill("20");
+    await drawStroke(page, [
+      [100, 100],
+      [300, 100],
+    ]);
+    await expect(undoButton(page)).toBeEnabled();
+
+    await page
+      .getByRole("button", { name: "アップロード", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog");
+    // 先頭がモーダルを閉じるボタンで、残りはタグの削除ボタン
+    await dialog.getByRole("button", { name: "Close" }).first().click();
+    await expect(dialog).toBeHidden();
+
+    await drawStroke(page, [
+      [100, 200],
+      [300, 200],
+    ]);
+    await postDrawing(page, title);
+
+    expect(
+      await postedPixels(page, [
+        [200, 100],
+        [200, 200],
+      ]),
+    ).toEqual([RED, RED]);
+  });
 });

@@ -1,11 +1,13 @@
-import React, { useCallback, useState } from "react";
-import { Alert, Button, Form } from "react-bootstrap";
+import React, { useState } from "react";
+import { Button, Form } from "react-bootstrap";
+import { Controller, useForm } from "react-hook-form";
 import { graphql } from "react-relay";
 import { useFragment, useRelayEnvironment } from "react-relay";
 import { useNavigate } from "react-router";
-import { PayloadError } from "relay-runtime";
 
+import { FormErrors } from "../../components/FormErrors";
 import { ModalForm } from "../../components/ModalForm";
+import { setSubmitError, submitMutation } from "../../forms/submitMutation";
 import { commitUpdateTagMutation } from "../../mutation/UpdateTag";
 import { taggedArtworksPath } from "../../util";
 import { UpdateTagModal_tag$key } from "./__generated__/UpdateTagModal_tag.graphql";
@@ -26,72 +28,65 @@ export const UpdateTagModal: React.FC<UpdateTagModalProps> = ({ tagKey }) => {
     tagKey,
   );
   const [show, setShow] = useState(false);
-  const [name, setName] = useState(tag.name);
-
-  const resetStates = useCallback(() => {
-    setName(tag.name);
-  }, [tag.name]);
-
-  const handleHide = useCallback(() => {
-    setShow(false);
-    resetStates();
-  }, [resetStates]);
-
-  const [errors, setErrors] = useState<PayloadError[] | null | undefined>(null);
   const environment = useRelayEnvironment();
   const navigate = useNavigate();
-  const handleUpdate: React.FormEventHandler = useCallback(
-    (e) => {
-      e.preventDefault();
-      commitUpdateTagMutation(environment, {
-        variables: {
-          input: {
-            id: tag.id,
-            name,
-          },
-        },
-        onCompleted: (response, errors) => {
-          if (errors) {
-            setErrors(errors.slice());
-            return;
-          }
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm({ defaultValues: { name: tag.name } });
 
-          setShow(false);
-          navigate(taggedArtworksPath(response.updateTag?.tag?.name ?? ""), {
-            replace: true,
-          });
-        },
+  const handleShow = () => {
+    // 前回の編集内容を破棄して、最新のタグ名から編集を始める
+    reset({ name: tag.name });
+    setShow(true);
+  };
+
+  const onSubmit = handleSubmit(async ({ name }) => {
+    try {
+      const { updateTag } = await submitMutation(
+        commitUpdateTagMutation,
+        environment,
+        { variables: { input: { id: tag.id, name } } },
+      );
+      setShow(false);
+      navigate(taggedArtworksPath(updateTag?.tag?.name ?? ""), {
+        replace: true,
       });
-    },
-    [environment, navigate, name, tag.id],
-  );
+    } catch (error) {
+      setSubmitError(setError, error);
+    }
+  });
 
   return (
     <>
-      <Button variant="primary" onClick={() => setShow(true)}>
+      <Button variant="primary" onClick={handleShow}>
         情報の編集
       </Button>
       <ModalForm
         show={show}
-        onHide={handleHide}
-        onSubmit={handleUpdate}
+        onHide={() => setShow(false)}
+        onSubmit={onSubmit}
         title="タグの情報編集"
       >
-        {errors &&
-          errors.map((error, i) => (
-            <Alert key={i} variant="danger">
-              {error.message}
-            </Alert>
-          ))}
+        <FormErrors errors={errors} />
         <Form.Label htmlFor="name">
           タグ名 <span className="text-danger">(必須)</span>
         </Form.Label>
-        <Form.Control
-          type="text"
-          id="name"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value.trim())}
+        <Controller
+          control={control}
+          name="name"
+          render={({ field }) => (
+            <Form.Control
+              type="text"
+              id="name"
+              required
+              {...field}
+              onChange={(e) => field.onChange(e.target.value.trim())}
+            />
+          )}
         />
       </ModalForm>
     </>
