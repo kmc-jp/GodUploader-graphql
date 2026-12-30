@@ -6,7 +6,7 @@ import strawberry
 from goduploader.db import commit
 from goduploader.external_service.gyazo import upload_image
 from goduploader.external_service.slack import ArtworkSlackInfo, ShareOption, TagSlackInfo
-from goduploader.external_service.slack import share_to_slack
+from goduploader.external_service.slack import get_channel_name, share_to_slack
 from goduploader.external_service.twitter import post_tweet
 from goduploader.graphql.type.artwork import Artwork
 from goduploader.graphql.type.artwork_rating_enum import ArtworkRatingEnum
@@ -68,6 +68,9 @@ class UploadArtworkInput:
 @strawberry.type
 class UploadArtworkPayload:
     artwork: Optional[Artwork]
+    warnings: List[str] = strawberry.field(
+        description="作品の投稿には成功したが、その後の処理 (外部サービスへの共有など) に失敗したときに、利用者に知らせるメッセージ"
+    )
     client_mutation_id: Optional[str]
 
 
@@ -120,12 +123,22 @@ async def upload_artwork(
         await commit(session)
 
     # 外部サービスへの共有時には Artwork.id に有効な値が設定されている必要があるのでcommit後に共有します
+    # この時点で投稿は完了しているので、共有に失敗してもエラーにせず、警告として利用者に知らせます
+    warnings: List[str] = []
+
     image_url = None
     if share_option == ShareOption.SHARE_TO_SLACK_WITH_IMAGE:
-        uploaded_image = await upload_image(
-            current_user.name, current_user.user_page_url, image_path
-        )
-        image_url = uploaded_image.url
+        try:
+            uploaded_image = await upload_image(
+                current_user.name, current_user.user_page_url, image_path
+            )
+            image_url = uploaded_image.url
+        except Exception as e:
+            logging.error(e)
+            if channel_ids:
+                warnings.append(
+                    "Gyazoへの画像のアップロードに失敗したため、Slackへの共有にサムネイルを付けられませんでした"
+                )
 
     artwork_info = ArtworkSlackInfo(
         title=artwork.title,
@@ -137,20 +150,29 @@ async def upload_artwork(
         image_url=image_url,
     )
 
-    async def _post_to_channel(ch_id):
+    async def _post_to_channel(ch_id) -> Optional[str]:
         try:
             await share_to_slack(artwork_info, share_option, ch_id)
         except Exception as e:
             logging.error(e)
+            return f"Slackの #{await get_channel_name(ch_id)} への共有に失敗しました"
+        return None
 
-    await asyncio.gather(*(_post_to_channel(ch_id) for ch_id in channel_ids))
+    slack_warnings = await asyncio.gather(
+        *(_post_to_channel(ch_id) for ch_id in channel_ids)
+    )
+    warnings += [w for w in slack_warnings if w is not None]
 
-    await _share_to_twitter(
+    twitter_warning = await _share_to_twitter(
         input.twitter_share_option, current_user, artwork, image_path
     )
+    if twitter_warning is not None:
+        warnings.append(twitter_warning)
 
     return UploadArtworkPayload(
-        artwork=artwork, client_mutation_id=input.client_mutation_id
+        artwork=artwork,
+        warnings=warnings,
+        client_mutation_id=input.client_mutation_id,
     )
 
 
@@ -164,9 +186,10 @@ async def _share_to_twitter(
     current_user: AccountModel,
     artwork: ArtworkModel,
     image_path: str,
-):
+) -> Optional[str]:
+    """作品をTwitterに共有する。失敗したときは、利用者に知らせる警告のメッセージを返す"""
     if option is None or not option.share:
-        return
+        return None
 
     if artwork.rating != ArtworkRatingEnum.safe:
         raise Exception("年齢制限のある作品をTwitterに共有することはできません")
@@ -180,6 +203,8 @@ async def _share_to_twitter(
         await post_tweet(message, image_path)
     except Exception as e:
         logging.error(e)
+        return "Twitterへの共有に失敗しました"
+    return None
 
 
 def _build_twitter_share_message(username: str, title: str) -> str:

@@ -845,6 +845,8 @@ export type OptionalUploadArtworkPayload = {
   __typename?: 'UploadArtworkPayload';
   artwork?: Maybe<OptionalArtwork> | undefined;
   clientMutationId?: UploadArtworkPayload['clientMutationId'] | undefined;
+  /** 作品の投稿には成功したが、その後の処理 (外部サービスへの共有など) に失敗したときに、利用者に知らせるメッセージ */
+  warnings?: UploadArtworkPayload['warnings'] | undefined;
 };
 
 /**

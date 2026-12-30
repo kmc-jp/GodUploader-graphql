@@ -191,6 +191,7 @@ export const handlers = [
             title: "アップロードされた作品",
             account: accounts[0],
           },
+          warnings: [],
         },
       },
     });

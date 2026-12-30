@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from dataclasses import dataclass
 from enum import Enum
 from html import escape
@@ -138,3 +140,15 @@ async def get_all_public_channels():
     _cache.set(CACHE_KEY, all_channels)
 
     return all_channels
+
+
+async def get_channel_name(channel_id: str) -> str:
+    """チャンネルの名前を返す。取得できなかったときはIDをそのまま返す"""
+    try:
+        # Slackに障害が起きているときに長く待たされないよう、短めの時間で打ち切る
+        channels = await asyncio.wait_for(get_all_public_channels(), timeout=5)
+    except Exception as e:
+        logging.error(e)
+        return channel_id
+
+    return next((c["name"] for c in channels if c["id"] == channel_id), channel_id)

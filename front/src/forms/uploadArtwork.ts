@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form";
 import { useRelayEnvironment } from "react-relay";
 import { useNavigate } from "react-router";
 
+import { useShowWarnings } from "../contexts/WarningContext";
 import { commitUploadArtworkMutation } from "../mutation/UploadArtwork";
 import {
   ageRestrictionToRating,
@@ -32,12 +33,13 @@ const defaultValues: UploadArtworkValues = {
   twitterUserName: "",
 };
 
-/** 作品の投稿フォーム。投稿に成功すると作品詳細ページに遷移する */
+/** 作品の投稿フォーム。投稿に成功すると作品詳細ページに遷移し、共有などに失敗していれば警告を表示する */
 export const useUploadArtworkForm = (
   initialValues: Partial<UploadArtworkValues>,
 ) => {
   const environment = useRelayEnvironment();
   const navigate = useNavigate();
+  const showWarnings = useShowWarnings();
   const form = useForm<UploadArtworkValues>({
     defaultValues: { ...defaultValues, ...initialValues },
   });
@@ -87,6 +89,12 @@ export const useUploadArtworkForm = (
 
       if (uploadArtwork?.artwork) {
         navigate(`/artwork/${uploadArtwork.artwork.id}`, { replace: true });
+        if (uploadArtwork.warnings.length > 0) {
+          showWarnings(
+            "作品を投稿しましたが、一部の処理に失敗しました",
+            uploadArtwork.warnings,
+          );
+        }
       }
     } catch (error) {
       setSubmitError(form.setError, error);
