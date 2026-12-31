@@ -23,7 +23,7 @@ GodUploader のフロントエンド (React + Relay) とAPIサーバー (FastAPI
    Slackの `chat.postMessage` が選択したチャンネルに対して呼ばれる
 3. Slack通知あり (サムネイル無し) でアップロード → Gyazoは呼ばれず、Slackのみ呼ばれる
 4. 投稿先チャンネルの選択肢がSlackモック (`conversations.list`) の内容から構成される
-5. Slackへの投稿が失敗してもアップロード自体は成功する (モックサーバーの障害注入を利用)
+5. SlackやGyazoへのリクエストが失敗してもアップロード自体は成功し、警告が表示される (モックサーバーの障害注入を利用)
 6. Twitterにも投稿する設定でアップロード → `media/upload` と `statuses/update` が呼ばれる
 7. 作品へのコメント・いいね
     - 長すぎるコメントはエラーが表示され、入力した内容を書き直して投稿できる

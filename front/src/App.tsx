@@ -17,6 +17,7 @@ import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { LoadingOverlay } from "./components/LoadingOverlay";
 import { NavigationContext, NavigateFn } from "./contexts/NavigationContext";
+import { WarningProvider } from "./contexts/WarningContext";
 
 export const App: React.FC = () => {
   const currentLocation = useLocation();
@@ -43,18 +44,20 @@ export const App: React.FC = () => {
 
   return (
     <NavigationContext.Provider value={navigate}>
-      <div className="App">
-        {isPending ? <LoadingOverlay /> : null}
-        <Header />
-        <div className="container">
-          <ErrorBoundary>
-            <Suspense fallback={<LoadingOverlay />}>
-              <AppRoutes location={displayLocation} />
-            </Suspense>
-          </ErrorBoundary>
+      <WarningProvider>
+        <div className="App">
+          {isPending ? <LoadingOverlay /> : null}
+          <Header />
+          <div className="container">
+            <ErrorBoundary>
+              <Suspense fallback={<LoadingOverlay />}>
+                <AppRoutes location={displayLocation} />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+          <Footer />
         </div>
-        <Footer />
-      </div>
+      </WarningProvider>
     </NavigationContext.Provider>
   );
 };

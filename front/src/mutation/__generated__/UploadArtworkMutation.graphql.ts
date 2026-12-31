@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<e5617c73e68c47ad9a1ebe560b19588a>>
+ * @generated SignedSource<<309bddac067a8c2bae6ea0d846a56c77>>
  * @lightSyntaxTransform
  */
 
@@ -34,6 +34,7 @@ export type UploadArtworkMutation$data = {
     readonly artwork: {
       readonly id: string;
     } | null | undefined;
+    readonly warnings: ReadonlyArray<string>;
   } | null | undefined;
 };
 export type UploadArtworkMutation = {
@@ -78,6 +79,13 @@ v2 = {
     }
   ],
   "storageKey": null
+},
+v3 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "warnings",
+  "storageKey": null
 };
 return {
   "fragment": {
@@ -94,7 +102,8 @@ return {
         "name": "uploadArtwork",
         "plural": false,
         "selections": [
-          (v2/*:: as any*/)
+          (v2/*:: as any*/),
+          (v3/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -137,23 +146,24 @@ return {
                 "value": "ArtworkEdge"
               }
             ]
-          }
+          },
+          (v3/*:: as any*/)
         ],
         "storageKey": null
       }
     ]
   },
   "params": {
-    "cacheID": "e67ea75ff96603ef41b070b644364a6e",
+    "cacheID": "03110383dbccdd990add6ffd9cd783b6",
     "id": null,
     "metadata": {},
     "name": "UploadArtworkMutation",
     "operationKind": "mutation",
-    "text": "mutation UploadArtworkMutation(\n  $input: UploadArtworkInput!\n) {\n  uploadArtwork(input: $input) {\n    artwork {\n      id\n    }\n  }\n}\n"
+    "text": "mutation UploadArtworkMutation(\n  $input: UploadArtworkInput!\n) {\n  uploadArtwork(input: $input) {\n    artwork {\n      id\n    }\n    warnings\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "fb8f373e074e65e416568c933388eee4";
+(node as any).hash = "732c51960898e263bedf3bda8f876338";
 
 export default node;

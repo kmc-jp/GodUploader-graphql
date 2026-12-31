@@ -137,7 +137,7 @@ test.describe("Slackへの共有", () => {
     expect(messages).toHaveLength(0);
   });
 
-  test("Slackへの投稿が失敗しても作品のアップロードは成功する", async ({
+  test("Slackへの投稿が失敗しても作品のアップロードは成功し、警告が表示される", async ({
     page,
     mockServer,
     uploadArtwork,
@@ -161,5 +161,51 @@ test.describe("Slackへの共有", () => {
       })
     ).filter((r) => slackMessageText(r).includes(title));
     expect(messages).toHaveLength(1);
+
+    const warning = page.getByRole("alert");
+    await expect(warning).toContainText(
+      "作品を投稿しましたが、一部の処理に失敗しました",
+    );
+    await expect(warning).toContainText(
+      "Slackの #graphics への共有に失敗しました",
+    );
+    await expect(warning).toBeInViewport();
+
+    // 別のページに遷移しても、閉じるまでは表示され続ける
+    await page.getByRole("link", { name: /God Illust Uploader/ }).click();
+    await expect(page).toHaveURL("/");
+    await expect(warning).toBeVisible();
+    await warning.getByRole("button", { name: "警告を閉じる" }).click();
+    await expect(warning).toBeHidden();
+  });
+
+  test("サムネイルの準備に失敗しても、サムネイル無しで共有され、警告が表示される", async ({
+    page,
+    mockServer,
+    uploadArtwork,
+  }) => {
+    await mockServer.addStub({
+      service: "gyazo",
+      endpoint: "upload",
+      status: 500,
+      body: { message: "error" },
+      times: 1,
+    });
+
+    const title = `Gyazo障害 ${uniqueSuffix()}`;
+    await uploadArtwork({ title, slack: { showThumbnail: true } });
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText(
+      "Slackへの共有にサムネイルを付けられませんでした",
+    );
+
+    const messages = (
+      await mockServer.requests({
+        service: "slack",
+        endpoint: "chat.postMessage",
+      })
+    ).filter((r) => slackMessageText(r).includes(title));
+    expect(messages).toHaveLength(1);
+    expect(blocksOf(messages[0]).some((b) => b.type === "image")).toBe(false);
   });
 });

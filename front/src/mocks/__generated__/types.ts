@@ -628,4 +628,6 @@ export type UploadArtworkPayload = {
   __typename?: 'UploadArtworkPayload';
   artwork: Maybe<Artwork>;
   clientMutationId: Maybe<Scalars['String']['output']>;
+  /** 作品の投稿には成功したが、その後の処理 (外部サービスへの共有など) に失敗したときに、利用者に知らせるメッセージ */
+  warnings: Array<Scalars['String']['output']>;
 };

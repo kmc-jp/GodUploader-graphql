@@ -35,6 +35,7 @@ export const commitUploadArtworkMutation = (
             ) {
             id
           }
+          warnings
         }
       }
     `,

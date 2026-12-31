@@ -3,8 +3,12 @@ from pathlib import Path
 from typing import List
 
 import pytest
+from cacheout import Cache
+from slack_sdk.web.async_client import AsyncWebClient
 from tests.db import session
 from goduploader.config import app_config
+from goduploader.external_service import slack
+from goduploader.graphql.type.mutation import upload_artwork
 from goduploader.model import Account, Artwork, Illust, Tag
 from strawberry.relay import from_base64, to_base64
 from mocket.plugins.httpretty import httpretty
@@ -36,6 +40,7 @@ UPLOAD_ARTWORK_QUERY = """
             artwork {
                 id
             }
+            warnings
         }
     }
 """
@@ -453,3 +458,105 @@ def test_upload_artwork_twitter_share_nsfw(client, rating):
         not url.startswith("https://api.twitter.com/1.1/statuses/update.json")
         for url in latest_request_urls
     ), "Twitterにツイートされていない"
+
+
+async def _fail(*args, **kwargs):
+    raise Exception("service unavailable")
+
+
+def _upload_and_share(client, account, **variables):
+    upload_src = Path(__file__).parent.parent / "data" / "me.png"
+    result = client.execute(
+        UPLOAD_ARTWORK_QUERY,
+        variables={
+            "files": [UploadFile(file=open(upload_src, "rb"), filename="me.png")],
+            "title": "title",
+            "caption": "caption",
+            "tags": ["tag"],
+            "rating": "safe",
+            **variables,
+        },
+        context=mock_context(kmcid=account.kmcid),
+    )
+    # 共有に失敗しても、投稿は成功する
+    assert "errors" not in result
+    assert result["data"]["uploadArtwork"]["artwork"]["id"]
+    assert session.query(Artwork).filter_by(account_id=account.id).count() == 1
+    return result["data"]["uploadArtwork"]["warnings"]
+
+
+def test_upload_artwork_no_warnings(client):
+    warnings = _upload_and_share(
+        client,
+        create_account(),
+        shareOption="SHARE_TO_SLACK",
+        channelIds=["C012AB3CD"],
+    )
+    assert warnings == []
+
+
+def test_upload_artwork_warns_slack_failure(client, slack_api, monkeypatch):
+    """失敗したチャンネルだけが警告に含まれる。名前が分からないチャンネルはIDで表す"""
+    api_call = slack_api.api_call
+
+    async def fail_except_random(self, api_method, **kwargs):
+        if (
+            api_method == "chat.postMessage"
+            and kwargs["json"]["channel"] != "C061EG9T2"
+        ):
+            raise Exception("channel_not_found")
+        return await api_call(api_method, **kwargs)
+
+    monkeypatch.setattr(AsyncWebClient, "api_call", fail_except_random)
+
+    warnings = _upload_and_share(
+        client,
+        create_account(),
+        shareOption="SHARE_TO_SLACK",
+        channelIds=["C012AB3CD", "C061EG9T2", "C0000000001"],
+    )
+    assert warnings == [
+        "Slackの #general への共有に失敗しました",
+        "Slackの #C0000000001 への共有に失敗しました",
+    ]
+    assert [m["channel"] for m in slack_api.posted_messages] == ["C061EG9T2"]
+
+
+def test_upload_artwork_warns_slack_down(client, monkeypatch):
+    """チャンネル名も取得できないときも、警告を返す"""
+    monkeypatch.setattr(slack, "_cache", Cache())
+    monkeypatch.setattr(AsyncWebClient, "api_call", _fail)
+
+    warnings = _upload_and_share(
+        client,
+        create_account(),
+        shareOption="SHARE_TO_SLACK",
+        channelIds=["C012AB3CD"],
+    )
+    assert warnings == ["Slackの #C012AB3CD への共有に失敗しました"]
+
+
+def test_upload_artwork_warns_gyazo_failure(client, slack_api, monkeypatch):
+    """サムネイルを用意できなくても、サムネイル無しでSlackに共有する"""
+    monkeypatch.setattr(upload_artwork, "upload_image", _fail)
+
+    warnings = _upload_and_share(
+        client,
+        create_account(),
+        shareOption="SHARE_TO_SLACK_WITH_IMAGE",
+        channelIds=["C012AB3CD"],
+    )
+    assert warnings == [
+        "Gyazoへの画像のアップロードに失敗したため、Slackへの共有にサムネイルを付けられませんでした"
+    ]
+    [message] = slack_api.posted_messages
+    assert [b["type"] for b in message["attachments"][0]["blocks"]] == ["section"]
+
+
+def test_upload_artwork_warns_twitter_failure(client, monkeypatch):
+    monkeypatch.setattr(upload_artwork, "post_tweet", _fail)
+
+    warnings = _upload_and_share(
+        client, create_account(), twitterShareOption={"share": True}
+    )
+    assert warnings == ["Twitterへの共有に失敗しました"]

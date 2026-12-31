@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { createMockEnvironment, MockPayloadGenerator } from "relay-test-utils";
 
 import { AppRoutes } from "../AppRoutes";
+import { WarningProvider } from "../contexts/WarningContext";
 
 type MockResolvers = NonNullable<
   Parameters<typeof MockPayloadGenerator.generate>[1]
@@ -35,9 +36,11 @@ export const renderRoute = (path: string, mockResolvers: MockResolvers) => {
   render(
     <MemoryRouter initialEntries={[path]}>
       <RelayEnvironmentProvider environment={environment}>
-        <Suspense fallback={<div>Loading...</div>}>
-          <AppRoutes />
-        </Suspense>
+        <WarningProvider>
+          <Suspense fallback={<div>Loading...</div>}>
+            <AppRoutes />
+          </Suspense>
+        </WarningProvider>
       </RelayEnvironmentProvider>
       <CurrentPath />
     </MemoryRouter>,
