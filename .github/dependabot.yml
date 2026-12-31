@@ -4,6 +4,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 5
 
   # フロントエンド (Node.js)
   - package-ecosystem: "npm"
